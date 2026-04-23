@@ -24,13 +24,31 @@
             sequence="10"
             groups="patron.group_patron_user"/>
 
-        <!-- Alt menü: Sorgu Geçmişi (yalnızca Yönetici grubu) -->
+        <!-- Alt menü: Konuşmalar (kullanıcı kendi + yönetici tümü) -->
+        <menuitem
+            id="menu_patron_conversation"
+            name="Konuşmalar"
+            parent="menu_patron_root"
+            action="action_patron_conversation"
+            sequence="15"
+            groups="patron.group_patron_user"/>
+
+        <!-- Alt menü: Mesajlar (yalnızca Yönetici — debug/audit) -->
+        <menuitem
+            id="menu_patron_message"
+            name="Mesajlar"
+            parent="menu_patron_root"
+            action="action_patron_message"
+            sequence="18"
+            groups="patron.group_patron_manager"/>
+
+        <!-- Alt menü: Sorgu Geçmişi (yalnızca Yönetici grubu, eski log) -->
         <menuitem
             id="menu_patron_query_log"
-            name="Sorgu Geçmişi"
+            name="Sorgu Geçmişi (Eski)"
             parent="menu_patron_root"
             action="action_patron_query_log"
-            sequence="20"
+            sequence="90"
             groups="patron.group_patron_manager"/>
 
     </data>

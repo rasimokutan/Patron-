@@ -1,3 +1,7 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
 access_patron_query_log_user,patron.query.log.user,model_patron_query_log,group_patron_user,1,0,1,0
 access_patron_query_log_manager,patron.query.log.manager,model_patron_query_log,group_patron_manager,1,1,1,1
+access_patron_conversation_user,patron.conversation.user,model_patron_conversation,group_patron_user,1,1,1,1
+access_patron_conversation_manager,patron.conversation.manager,model_patron_conversation,group_patron_manager,1,1,1,1
+access_patron_message_user,patron.message.user,model_patron_message,group_patron_user,1,0,1,0
+access_patron_message_manager,patron.message.manager,model_patron_message,group_patron_manager,1,1,1,1

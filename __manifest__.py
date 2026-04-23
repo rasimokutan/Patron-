@@ -43,6 +43,7 @@ yerel Ollama LLM'i üzerinden soru-cevap üreten karar destek aracıdır.
         "security/ir.model.access.csv",
         "data/patron_config_data.xml",
         "views/patron_query_log_views.xml",
+        "views/patron_conversation_views.xml",
         "views/patron_chat_templates.xml",
         "views/patron_chat_action.xml",
         "views/patron_menu.xml",

@@ -63,5 +63,62 @@
             <field name="perm_unlink" eval="True"/>
         </record>
 
+        <!-- =======================================================
+             patron.conversation — record rules
+             ======================================================= -->
+
+        <!-- Kullanıcı yalnızca kendi konuşmalarını görür -->
+        <record id="patron_conversation_user_rule" model="ir.rule">
+            <field name="name">PATRON Konuşma: Kendi Kayıtları</field>
+            <field name="model_id" ref="model_patron_conversation"/>
+            <field name="domain_force">[('user_id', '=', user.id)]</field>
+            <field name="groups" eval="[Command.link(ref('group_patron_user'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+
+        <!-- Yönetici tüm konuşmaları görür -->
+        <record id="patron_conversation_manager_rule" model="ir.rule">
+            <field name="name">PATRON Konuşma: Tüm Kayıtlar (Yönetici)</field>
+            <field name="model_id" ref="model_patron_conversation"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[Command.link(ref('group_patron_manager'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+
+        <!-- =======================================================
+             patron.message — record rules
+             user_id related+store olduğu için domain JOIN'süz çalışır
+             ======================================================= -->
+
+        <!-- Kullanıcı yalnızca kendi konuşmalarının mesajlarını görür -->
+        <record id="patron_message_user_rule" model="ir.rule">
+            <field name="name">PATRON Mesaj: Kendi Mesajları</field>
+            <field name="model_id" ref="model_patron_message"/>
+            <field name="domain_force">[('user_id', '=', user.id)]</field>
+            <field name="groups" eval="[Command.link(ref('group_patron_user'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <!-- Yönetici tüm mesajları görür -->
+        <record id="patron_message_manager_rule" model="ir.rule">
+            <field name="name">PATRON Mesaj: Tüm Mesajlar (Yönetici)</field>
+            <field name="model_id" ref="model_patron_message"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[Command.link(ref('group_patron_manager'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+
     </data>
 </odoo>
