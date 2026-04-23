@@ -87,7 +87,7 @@
                             domain="[('last_message_date','&gt;=', (context_today()).strftime('%Y-%m-%d 00:00:00'))]"/>
                     <filter string="Son 7 Gün" name="last_7"
                             domain="[('last_message_date','&gt;=', (context_today() + relativedelta(days=-7)).strftime('%Y-%m-%d 00:00:00'))]"/>
-                    <group expand="0" string="Grupla">
+                    <group>
                         <filter string="Kullanıcı" name="group_user" context="{'group_by':'user_id'}"/>
                         <filter string="Tarih" name="group_date" context="{'group_by':'last_message_date:day'}"/>
                     </group>

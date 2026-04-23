@@ -24,6 +24,31 @@ bakışta görmek, bir sonraki seansın ilk adımını belirlemek.
 
 ## 📅 Seans Günlüğü
 
+### Seans 3 — 2026-04-24 (Hafta 1, Gün 3) — Migration doğrulama
+
+**Yapılanlar:**
+- ✅ `odoo-bin -u patron -d odoo19_v1 --stop-after-init` çalıştırıldı
+- ✅ İlk denemede `patron_conversation_views.xml:75` search view hatası: `<group expand="0" string="Grupla">` → Odoo 19'da `expand` ve `string` search view'da geçersiz. Düzeltildi: sade `<group>`.
+- ✅ İkinci denemede modül temiz yüklendi, migration 2.0.0 çalıştı: **25 log dönüştürüldü, 0 atlandı, 7 konuşma oluşturuldu**
+- ✅ DB doğrulama (psycopg2): 7 conversation, 50 message (25 user + 25 assistant), 25 query_log korundu
+- ✅ `message_count` compute alanı doğru çalışıyor (14, 10, 6, 2, 2, 6, 10)
+- ✅ Başlıklar ilk user mesajından türedi ("son satışımız?", "merhaba nasılsın önceklikle" vb.)
+- ✅ Session token'sız 2 adet "Eski Sohbet" grubu oluştu
+
+**Commit'ler:**
+- `fix(views): search view group'tan expand ve string attribute'ları kaldır (Odoo 19)`
+
+**Sonraki Seansın İlk Adımı (Gün 4):**
+1. Odoo'yu normal modda başlat, UI'da menü ve kayıtları gözle teyit et
+2. `tools/` dizin iskeleti: `base_tool.py` (AbstractModel) + `tool_registry.py`
+3. İlk tool: `get_sales_summary` — mevcut `_fetch_sales` kodundan türet, JSON Schema ekle
+
+**Açık Sorular / Riskler:**
+- `widget="json"` form view'da runtime'da çalışacak mı — UI gözlemi Gün 4'te
+- Eski log'ların `question` sütununda NOT NULL uyarısı (25 kaydın null'u yok aslında, ama eski constraint yok) — bilgi amaçlı
+
+---
+
 ### Seans 2 — 2026-04-24 (Hafta 1, Gün 2)
 
 **Yapılanlar:**
