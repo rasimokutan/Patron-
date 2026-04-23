@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    PATRON! modülü varsayılan yapılandırma kayıtları.
+    ir.config_parameter üzerinden Ollama URL'si, model adı ve timeout değerlerini
+    kurulum sırasında yerleştirir. Patron Yöneticisi bu değerleri daha sonra değiştirebilir.
+    noupdate="1" — upgrade sırasında kullanıcının yaptığı değişiklikler korunur.
+-->
+<odoo>
+    <data noupdate="1">
+
+        <record id="patron_param_ollama_url" model="ir.config_parameter">
+            <field name="key">patron.ollama_url</field>
+            <field name="value">http://localhost:11434</field>
+        </record>
+
+        <record id="patron_param_ollama_model" model="ir.config_parameter">
+            <field name="key">patron.ollama_model</field>
+            <field name="value">qwen2.5:7b</field>
+        </record>
+
+        <record id="patron_param_ollama_timeout" model="ir.config_parameter">
+            <field name="key">patron.ollama_timeout</field>
+            <field name="value">120</field>
+        </record>
+
+    </data>
+</odoo>

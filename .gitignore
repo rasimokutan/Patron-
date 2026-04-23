@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+.Python
+
+# Odoo
+*.pot
+*.mo
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Geçici / yerel
+_rapor_extract.txt
+*.log
+.env
+.env.local
+
+# Derlenmiş varlıklar
+static/dist/
+node_modules/
+
+# Test çıktıları
+.pytest_cache/
+.coverage
+htmlcov/

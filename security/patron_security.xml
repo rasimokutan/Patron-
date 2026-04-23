@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    PATRON! güvenlik tanımları (Odoo 19 uyumlu).
+    Odoo 19 grup sistemi:
+        ir.module.category  ←  res.groups.privilege  ←  res.groups (privilege_id)
+    "category_id" artık doğrudan res.groups üzerinde değildir; privilege üzerindedir.
+    Kullanıcılar "user_ids" alanı ile atanır (eski "users" yerine).
+-->
+<odoo>
+    <data noupdate="0">
+
+        <!-- Modül kategorisi: Ayarlar > Kullanıcılar ekranında başlık -->
+        <record id="module_category_patron" model="ir.module.category">
+            <field name="name">PATRON!</field>
+            <field name="description">Yönetici karar destek modülü erişim kategorisi</field>
+            <field name="sequence">20</field>
+        </record>
+
+        <!-- Privilege: Kullanıcı formunda radio seçenekleri bu privilege altında gruplanır -->
+        <record id="res_groups_privilege_patron" model="res.groups.privilege">
+            <field name="name">PATRON! Erişim</field>
+            <field name="category_id" ref="module_category_patron"/>
+            <field name="sequence">10</field>
+        </record>
+
+        <!-- Ana erişim grubu: "Patron" -->
+        <record id="group_patron_user" model="res.groups">
+            <field name="name">Patron</field>
+            <field name="privilege_id" ref="res_groups_privilege_patron"/>
+            <field name="comment">Bu gruba dahil kullanıcılar PATRON! sohbet asistanına ve yönetim raporlarına erişebilir.</field>
+        </record>
+
+        <!-- Yönetici grubu: Patron grubunu da kapsar, log yönetimi + config için -->
+        <record id="group_patron_manager" model="res.groups">
+            <field name="name">Patron Yöneticisi</field>
+            <field name="privilege_id" ref="res_groups_privilege_patron"/>
+            <field name="implied_ids" eval="[Command.link(ref('group_patron_user'))]"/>
+            <field name="user_ids" eval="[Command.link(ref('base.user_admin'))]"/>
+            <field name="comment">Sorgu log kayıtlarını yönetir ve Ollama yapılandırmasını düzenleyebilir.</field>
+        </record>
+
+        <!-- Record rule: Kullanıcı yalnızca kendi sorgu loglarını görür -->
+        <record id="patron_query_log_user_rule" model="ir.rule">
+            <field name="name">PATRON Sorgu Logu: Kendi Kayıtları</field>
+            <field name="model_id" ref="model_patron_query_log"/>
+            <field name="domain_force">[('user_id', '=', user.id)]</field>
+            <field name="groups" eval="[Command.link(ref('group_patron_user'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+
+        <!-- Record rule: Patron Yöneticisi tüm logları görür -->
+        <record id="patron_query_log_manager_rule" model="ir.rule">
+            <field name="name">PATRON Sorgu Logu: Tüm Kayıtlar (Yönetici)</field>
+            <field name="model_id" ref="model_patron_query_log"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[Command.link(ref('group_patron_manager'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+
+    </data>
+</odoo>

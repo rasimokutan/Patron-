@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Gerekirse ileride eklenecek QWeb sunucu şablonları için yer tutucu.
+    OWL şablonu static/src/xml/patron_chat.xml içinde, asset üzerinden yüklenir.
+    Bu dosya manifest.data sırasının stabil kalması için boş bir data bloğuyla tanımlıdır.
+-->
+<odoo>
+    <data noupdate="0">
+        <!-- İleride raporlar veya e-posta şablonları buraya eklenecektir. -->
+    </data>
+</odoo>

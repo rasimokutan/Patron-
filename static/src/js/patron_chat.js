@@ -1,0 +1,342 @@
+/** @odoo-module **/
+// PATRON! OWL 2 sohbet komponenti.
+// Odoo 19 backend içinde bağımsız bir client action olarak açılır; kullanıcı
+// Türkçe soru sorar, /patron/ask uç noktasından yanıt alır ve metin + tablo + Chart.js
+// grafiği ile WhatsApp benzeri baloncuk arayüzde gösterir.
+
+import { Component, useState, useRef, onMounted, onWillStart, onWillUnmount } from "@odoo/owl";
+import { registry } from "@web/core/registry";
+import { useService } from "@web/core/utils/hooks";
+import { rpc } from "@web/core/network/rpc";
+import { _t } from "@web/core/l10n/translation";
+
+export class PatronChat extends Component {
+    static template = "patron.Chat";
+    static props = { "*": true };
+
+    // =========================================================
+    // KURULUM
+    // =========================================================
+    setup() {
+        this.rpc = rpc;
+        this.notification = useService("notification");
+        this.orm = useService("orm");
+
+        this.state = useState({
+            messages: [],           // [{id, role, text, highlights, chart, table, status, at}]
+            input: "",
+            sessionToken: this._newSessionToken(),
+            isSending: false,
+            ollama: { ok: null, model: null, url: null },
+            suggestions: [
+                _t("Bu ay en çok satış yapan 5 müşteri kim?"),
+                _t("Geçen çeyrekte aylık ciro trendi nasıl?"),
+                _t("Stokta en çok bulunan 10 ürün hangisi?"),
+                _t("Son 30 günde toplam satın alma tutarı ne kadar?"),
+                _t("Bu yıl üretilen en çok ürünü sırala"),
+            ],
+        });
+
+        this.listRef = useRef("messageList");
+        this.inputRef = useRef("input");
+        this.charts = new Map();   // canvasId -> Chart instance
+
+        onWillStart(async () => {
+            await this._ensureChartJs();
+            this._greet();
+            this._healthcheck();
+        });
+
+        onMounted(() => {
+            this._scrollToBottom();
+            if (this.inputRef.el) this.inputRef.el.focus();
+        });
+
+        onWillUnmount(() => {
+            this._destroyAllCharts();
+        });
+    }
+
+    // =========================================================
+    // OLAY YAKALAYICILAR
+    // =========================================================
+    onInput(ev) {
+        this.state.input = ev.target.value;
+    }
+
+    onKeyDown(ev) {
+        // Enter: gönder, Shift+Enter: yeni satır
+        if (ev.key === "Enter" && !ev.shiftKey) {
+            ev.preventDefault();
+            this.sendMessage();
+        }
+    }
+
+    async onSuggestion(text) {
+        this.state.input = text;
+        await this.sendMessage();
+    }
+
+    async onNewSession() {
+        this._destroyAllCharts();
+        this.state.messages = [];
+        this.state.sessionToken = this._newSessionToken();
+        this.state.input = "";
+        this._greet();
+        if (this.inputRef.el) this.inputRef.el.focus();
+    }
+
+    // =========================================================
+    // MESAJ GÖNDERME
+    // =========================================================
+    async sendMessage() {
+        const question = (this.state.input || "").trim();
+        if (!question || this.state.isSending) {
+            return;
+        }
+        if (question.length > 2000) {
+            this.notification.add(_t("Soru çok uzun (en fazla 2000 karakter)."), { type: "warning" });
+            return;
+        }
+
+        // Kullanıcı baloncuğu
+        this._pushMessage({
+            role: "user",
+            text: question,
+            status: "success",
+        });
+        this.state.input = "";
+        this.state.isSending = true;
+
+        // Asistan yazıyor göstergesi
+        const typingId = this._pushMessage({
+            role: "assistant",
+            text: "",
+            typing: true,
+            status: "pending",
+        });
+
+        try {
+            const result = await this.rpc("/patron/ask", {
+                question: question,
+                session_token: this.state.sessionToken,
+            });
+
+            this._removeMessage(typingId);
+
+            if (!result || result.ok === false) {
+                const msg = (result && result.error) || _t("Bilinmeyen bir hata oluştu.");
+                this._pushMessage({
+                    role: "assistant",
+                    text: msg,
+                    status: "error",
+                });
+                this.notification.add(msg, { type: "danger" });
+                return;
+            }
+
+            // Başarılı yanıt
+            const assistantId = this._pushMessage({
+                role: "assistant",
+                text: result.text || _t("Yanıt üretilemedi."),
+                highlights: result.highlights || [],
+                chart: result.chart || null,
+                table: result.table || null,
+                status: result.status || "success",
+                duration_ms: result.duration_ms,
+                tokens: result.tokens,
+            });
+
+            // Grafik render
+            if (result.chart) {
+                // DOM render tamamlansın
+                await Promise.resolve();
+                setTimeout(() => this._renderChart(assistantId, result.chart), 30);
+            }
+        } catch (err) {
+            this._removeMessage(typingId);
+            const msg = (err && err.message && err.message.data && err.message.data.message)
+                || (err && err.message)
+                || _t("Sunucuya ulaşılamadı.");
+            this._pushMessage({
+                role: "assistant",
+                text: _t("Hata: ") + msg,
+                status: "error",
+            });
+            this.notification.add(_t("İstek başarısız oldu."), { type: "danger" });
+        } finally {
+            this.state.isSending = false;
+            this._scrollToBottom();
+            if (this.inputRef.el) this.inputRef.el.focus();
+        }
+    }
+
+    // =========================================================
+    // MESAJ LİSTESİ YARDIMCILARI
+    // =========================================================
+    _pushMessage(msg) {
+        const id = `m_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+        const full = Object.assign(
+            {
+                id,
+                role: "assistant",
+                text: "",
+                highlights: [],
+                chart: null,
+                table: null,
+                typing: false,
+                status: "success",
+                at: new Date(),
+            },
+            msg
+        );
+        this.state.messages.push(full);
+        this._scrollToBottom();
+        return id;
+    }
+
+    _removeMessage(id) {
+        const idx = this.state.messages.findIndex((m) => m.id === id);
+        if (idx !== -1) {
+            this.state.messages.splice(idx, 1);
+        }
+    }
+
+    _scrollToBottom() {
+        setTimeout(() => {
+            const el = this.listRef.el;
+            if (el) {
+                el.scrollTop = el.scrollHeight;
+            }
+        }, 0);
+    }
+
+    _greet() {
+        this._pushMessage({
+            role: "assistant",
+            text: _t(
+                "Merhaba Patron! Size satış, satın alma, stok, muhasebe ve üretim verileriniz hakkında yardımcı olabilirim. Sorularınızı Türkçe yazabilirsiniz."
+            ),
+            status: "success",
+        });
+    }
+
+    // =========================================================
+    // CHART.JS YÜKLEME / RENDER
+    // =========================================================
+    async _ensureChartJs() {
+        if (window.Chart) {
+            return;
+        }
+        // Asset tanımında yüklü olmalı, emniyet için bekleme
+        for (let i = 0; i < 20 && !window.Chart; i++) {
+            await new Promise((r) => setTimeout(r, 50));
+        }
+    }
+
+    _renderChart(messageId, chartSpec) {
+        if (!window.Chart || !chartSpec) return;
+        const canvas = document.getElementById(`patron_chart_${messageId}`);
+        if (!canvas) return;
+
+        // Aynı mesaj için eski grafik varsa temizle
+        if (this.charts.has(messageId)) {
+            try { this.charts.get(messageId).destroy(); } catch (e) {}
+            this.charts.delete(messageId);
+        }
+
+        const ctx = canvas.getContext("2d");
+        const config = {
+            type: chartSpec.type || "bar",
+            data: {
+                labels: chartSpec.labels || [],
+                datasets: chartSpec.datasets || [],
+            },
+            options: chartSpec.options || {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: "bottom" } },
+            },
+        };
+        try {
+            const chart = new window.Chart(ctx, config);
+            this.charts.set(messageId, chart);
+        } catch (err) {
+            console.error("PATRON! grafik render hatası:", err);
+        }
+    }
+
+    _destroyAllCharts() {
+        for (const chart of this.charts.values()) {
+            try { chart.destroy(); } catch (e) {}
+        }
+        this.charts.clear();
+    }
+
+    // =========================================================
+    // OLLAMA SAĞLIK KONTROLÜ
+    // =========================================================
+    async _healthcheck() {
+        try {
+            const result = await this.rpc("/patron/healthcheck", {});
+            if (result && result.ok) {
+                this.state.ollama = {
+                    ok: result.ok,
+                    model: result.model,
+                    url: result.url,
+                };
+                if (result.ok === false) {
+                    this.notification.add(
+                        _t("Ollama modelinin indirildiğinden emin olun: ") + (result.model || ""),
+                        { type: "warning" }
+                    );
+                }
+            }
+        } catch (e) {
+            this.state.ollama = { ok: false, model: null, url: null };
+        }
+    }
+
+    // =========================================================
+    // ŞABLON YARDIMCILARI
+    // =========================================================
+    _newSessionToken() {
+        return "s_" + Date.now() + "_" + Math.random().toString(36).slice(2, 10);
+    }
+
+    formatTime(d) {
+        if (!d) return "";
+        const dt = d instanceof Date ? d : new Date(d);
+        try {
+            return dt.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+        } catch (e) {
+            return "";
+        }
+    }
+
+    formatDuration(ms) {
+        if (!ms) return "";
+        if (ms < 1000) return `${ms} ms`;
+        return `${(ms / 1000).toFixed(1)} sn`;
+    }
+
+    hasTable(msg) {
+        return msg && msg.table && msg.table.columns && msg.table.columns.length > 0
+            && msg.table.rows && msg.table.rows.length > 0;
+    }
+
+    formatCell(value) {
+        if (value === null || value === undefined) return "";
+        if (typeof value === "number") {
+            try {
+                return value.toLocaleString("tr-TR", { maximumFractionDigits: 2 });
+            } catch (e) {
+                return String(value);
+            }
+        }
+        return String(value);
+    }
+}
+
+// Odoo 19 client action kaydı
+registry.category("actions").add("patron.chat_action", PatronChat);

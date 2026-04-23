@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    patron.query.log için arama, liste ve form görünümleri ile erişim action'ı.
+    Kullanıcı yalnızca kendi kayıtlarını okuyabilir; yönetici tümünü görür.
+    Menü adım 10'da Patron Yöneticisi grubuna bağlanacaktır.
+-->
+<odoo>
+    <data noupdate="0">
+
+        <!-- Liste görünümü -->
+        <record id="view_patron_query_log_list" model="ir.ui.view">
+            <field name="name">patron.query.log.list</field>
+            <field name="model">patron.query.log</field>
+            <field name="arch" type="xml">
+                <list string="PATRON! Sorgu Kayıtları" default_order="create_date desc">
+                    <field name="create_date" string="Tarih"/>
+                    <field name="user_id" string="Kullanıcı"/>
+                    <field name="question" string="Soru"/>
+                    <field name="intent_domain" string="Alan"/>
+                    <field name="intent_operation" string="İşlem"/>
+                    <field name="row_count" string="Satır"/>
+                    <field name="duration_ms" string="Süre (ms)"/>
+                    <field name="tokens_used" string="Token"/>
+                    <field name="status" string="Durum"
+                           decoration-success="status == 'success'"
+                           decoration-warning="status == 'partial'"
+                           decoration-danger="status == 'error'"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- Form görünümü -->
+        <record id="view_patron_query_log_form" model="ir.ui.view">
+            <field name="name">patron.query.log.form</field>
+            <field name="model">patron.query.log</field>
+            <field name="arch" type="xml">
+                <form string="PATRON! Sorgu Kaydı" create="false" edit="false" delete="false">
+                    <sheet>
+                        <div class="oe_title">
+                            <label for="question" string="Soru"/>
+                            <h2>
+                                <field name="question" readonly="1"/>
+                            </h2>
+                        </div>
+                        <group>
+                            <group string="Oturum">
+                                <field name="user_id" readonly="1"/>
+                                <field name="session_token" readonly="1"/>
+                                <field name="create_date" string="Oluşturulma" readonly="1"/>
+                                <field name="status" readonly="1"/>
+                            </group>
+                            <group string="Niyet">
+                                <field name="intent_domain" readonly="1"/>
+                                <field name="intent_operation" readonly="1"/>
+                                <field name="row_count" readonly="1"/>
+                                <field name="data_model" readonly="1"/>
+                            </group>
+                        </group>
+                        <group>
+                            <group string="Performans">
+                                <field name="duration_ms" readonly="1"/>
+                                <field name="tokens_used" readonly="1"/>
+                                <field name="llm_model" readonly="1"/>
+                            </group>
+                            <group string="Hata" invisible="not error_message">
+                                <field name="error_message" readonly="1" nolabel="1"/>
+                            </group>
+                        </group>
+                        <notebook>
+                            <page string="Yanıt Metni">
+                                <field name="answer_text" readonly="1" nolabel="1"/>
+                            </page>
+                            <page string="Niyet Verisi">
+                                <field name="intent_payload" readonly="1"/>
+                            </page>
+                            <page string="Ham Veri">
+                                <field name="raw_data" readonly="1"/>
+                            </page>
+                            <page string="Grafik Verisi">
+                                <field name="chart_data" readonly="1"/>
+                            </page>
+                            <page string="Tablo Verisi">
+                                <field name="table_data" readonly="1"/>
+                            </page>
+                            <page string="ORM Domain">
+                                <field name="data_domain" readonly="1" nolabel="1"/>
+                            </page>
+                            <page string="LLM Prompt">
+                                <field name="llm_prompt" readonly="1" nolabel="1"/>
+                            </page>
+                        </notebook>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <!-- Arama görünümü -->
+        <record id="view_patron_query_log_search" model="ir.ui.view">
+            <field name="name">patron.query.log.search</field>
+            <field name="model">patron.query.log</field>
+            <field name="arch" type="xml">
+                <search string="Sorgu Kayıtları">
+                    <field name="question" string="Soru"/>
+                    <field name="user_id" string="Kullanıcı"/>
+                    <field name="session_token" string="Oturum"/>
+                    <filter string="Başarılı" name="status_success" domain="[('status','=','success')]"/>
+                    <filter string="Kısmi" name="status_partial" domain="[('status','=','partial')]"/>
+                    <filter string="Hatalı" name="status_error" domain="[('status','=','error')]"/>
+                    <separator/>
+                    <filter string="Satış" name="domain_sales" domain="[('intent_domain','=','sales')]"/>
+                    <filter string="Satın Alma" name="domain_purchase" domain="[('intent_domain','=','purchase')]"/>
+                    <filter string="Stok" name="domain_stock" domain="[('intent_domain','=','stock')]"/>
+                    <filter string="Muhasebe" name="domain_accounting" domain="[('intent_domain','=','accounting')]"/>
+                    <filter string="Üretim" name="domain_mrp" domain="[('intent_domain','=','mrp')]"/>
+                    <group>
+                        <filter string="Kullanıcı" name="group_user" context="{'group_by': 'user_id'}"/>
+                        <filter string="Alan" name="group_domain" context="{'group_by': 'intent_domain'}"/>
+                        <filter string="İşlem" name="group_operation" context="{'group_by': 'intent_operation'}"/>
+                        <filter string="Durum" name="group_status" context="{'group_by': 'status'}"/>
+                    </group>
+                </search>
+            </field>
+        </record>
+
+        <!-- Action -->
+        <record id="action_patron_query_log" model="ir.actions.act_window">
+            <field name="name">Sorgu Geçmişi</field>
+            <field name="res_model">patron.query.log</field>
+            <field name="view_mode">list,form</field>
+            <field name="search_view_id" ref="view_patron_query_log_search"/>
+            <field name="context">{}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Henüz hiç sorgu yapılmamış.
+                </p>
+                <p>
+                    PATRON! sohbet ekranından sorduğunuz her soru buraya kayıt olur.
+                </p>
+            </field>
+        </record>
+
+    </data>
+</odoo>

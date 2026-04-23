@@ -1,0 +1,463 @@
+# -*- coding: utf-8 -*-
+# patron_controller.py — PATRON! sohbet arayüzü için JSON-RPC uç noktaları.
+# OWL komponenti /patron/ask ile soru yollar, sistem niyet → veri → LLM zincirini koşturur
+# ve yanıtı patron.query.log'a kaydeder. Tüm uç noktalar Patron grubu kontrolü içerir.
+
+import hashlib
+import json
+import logging
+import time
+import uuid
+
+from odoo import http, _
+from odoo.http import request
+from odoo.exceptions import AccessError
+
+_logger = logging.getLogger(__name__)
+
+
+class PatronController(http.Controller):
+
+    # =========================================================
+    # YARDIMCI: GÜVENLİK
+    # =========================================================
+    def _require_patron(self):
+        """İstek yapan kullanıcının Patron grubunda olduğunu doğrular."""
+        user = request.env.user
+        if not user or user._is_public():
+            raise AccessError(_("Bu işlem için giriş yapmanız gerekiyor."))
+        if not user.has_group("patron.group_patron_user"):
+            raise AccessError(_("PATRON! modülüne erişim yetkiniz bulunmamaktadır."))
+
+    def _ok(self, payload):
+        """Başarılı yanıtı standart zarfla döndürür."""
+        payload = payload or {}
+        payload["ok"] = True
+        return payload
+
+    def _err(self, message, code="error"):
+        """Hata yanıtını standart zarfla döndürür (Türkçe mesaj)."""
+        return {
+            "ok": False,
+            "error": message,
+            "code": code,
+        }
+
+    def _hash_question(self, text):
+        return hashlib.sha256((text or "").strip().lower().encode("utf-8")).hexdigest()
+
+    def _recent_history(self, session_token, limit=6):
+        """Aynı oturumun son N başarılı/kısmi turunu kronolojik sıra ile döndürür."""
+        if not session_token:
+            return []
+        Log = request.env["patron.query.log"]
+        records = Log.search(
+            [
+                ("user_id", "=", request.env.user.id),
+                ("session_token", "=", session_token),
+                ("status", "in", ("success", "partial")),
+            ],
+            order="create_date desc, id desc",
+            limit=limit,
+        )
+        history = []
+        for r in records:
+            history.append({
+                "question": r.question or "",
+                "answer": r.answer_text or "",
+                "intent": {
+                    "domain": r.intent_domain or "unknown",
+                    "operation": r.intent_operation or "other",
+                    "time_range": (r.intent_payload or {}).get("time_range") or {},
+                    "entities": (r.intent_payload or {}).get("entities") or {},
+                    "limit": (r.intent_payload or {}).get("limit") or 50,
+                },
+            })
+        history.reverse()  # eskiden yeniye
+        return history
+
+    # =========================================================
+    # /patron/ask  — Ana sohbet uç noktası
+    # =========================================================
+    @http.route(
+        "/patron/ask",
+        type="json",
+        auth="user",
+        methods=["POST"],
+        csrf=False,
+    )
+    def ask(self, question=None, session_token=None, **kwargs):
+        """Kullanıcı sorusunu alır, niyet → veri → LLM zincirini koşturur, yanıt üretir."""
+        try:
+            self._require_patron()
+        except AccessError as ae:
+            return self._err(str(ae), code="forbidden")
+
+        if not question or not str(question).strip():
+            return self._err(_("Soru boş olamaz."), code="empty_question")
+
+        question = str(question).strip()
+        if len(question) > 2000:
+            return self._err(_("Soru çok uzun (en fazla 2000 karakter)."), code="too_long")
+
+        session_token = (session_token or str(uuid.uuid4()))[:64]
+        started = time.time()
+
+        env = request.env
+        intent_service = env["patron.intent.service"]
+        data_service = env["patron.data.service"]
+        llm_service = env["patron.llm.service"]
+        Log = env["patron.query.log"]
+
+        log_vals = {
+            "user_id": env.user.id,
+            "session_token": session_token,
+            "question": question,
+            "question_hash": self._hash_question(question),
+            "status": "success",
+        }
+
+        # 0) KONUŞMA GEÇMİŞİ (son 6 tur) — intent ve LLM'e bağlam sağlar
+        history = self._recent_history(session_token, limit=6)
+
+        # 1) NİYET TESPİTİ
+        try:
+            intent = intent_service.detect(question, history=history)
+        except AccessError as ae:
+            return self._err(str(ae), code="forbidden")
+        except Exception as exc:
+            _logger.exception("PATRON! intent hatası")
+            log_vals.update({
+                "status": "error",
+                "error_message": _("Niyet tespiti hatası: %s") % str(exc),
+                "duration_ms": int((time.time() - started) * 1000),
+            })
+            try:
+                Log.create(log_vals)
+            except Exception:
+                pass
+            return self._err(_("Sorunuzu anlayamadım. Lütfen farklı bir şekilde sorun."))
+
+        log_vals["intent_domain"] = intent.get("domain") or "unknown"
+        log_vals["intent_operation"] = intent.get("operation") or "other"
+        log_vals["intent_payload"] = intent
+
+        # 1.5) CHITCHAT veya BELİRSİZ — ERP verisi çekmeden doğrudan sohbet yanıtı üret.
+        # Domain "unknown" gelmesi, kullanıcının ERP ile ilgisiz bir şey sorduğunu
+        # (veya belirsiz bir mesaj yazdığını) gösterir; bu durumda bot gibi değil
+        # sohbet eder gibi cevap vermek kullanıcı deneyimi için şarttır.
+        if intent.get("domain") in ("chitchat", "unknown"):
+            try:
+                chat = llm_service.chat(question, history=history)
+            except AccessError as ae:
+                return self._err(str(ae), code="forbidden")
+            except Exception as exc:
+                _logger.exception("PATRON! chitchat LLM hatası")
+                log_vals.update({
+                    "status": "error",
+                    "error_message": _("Sohbet hatası: %s") % str(exc),
+                    "duration_ms": int((time.time() - started) * 1000),
+                })
+                try:
+                    Log.create(log_vals)
+                except Exception:
+                    pass
+                return self._err(_("Yanıt üretilemedi."))
+
+            log_vals.update({
+                "llm_model": chat.get("model"),
+                "answer_text": chat.get("text") or "",
+                "tokens_used": int(chat.get("tokens") or 0),
+                "duration_ms": int((time.time() - started) * 1000),
+                "status": "error" if chat.get("error") else "success",
+                "error_message": chat.get("error") or False,
+                "row_count": 0,
+            })
+            log_id = Log.create(log_vals).id
+            return self._ok({
+                "log_id": log_id,
+                "session_token": session_token,
+                "text": chat.get("text") or "",
+                "highlights": chat.get("highlights") or [],
+                "chart": None,
+                "table": {"columns": [], "rows": []},
+                "intent": intent,
+                "duration_ms": log_vals["duration_ms"],
+                "tokens": log_vals["tokens_used"],
+            })
+
+        # 2) VERİ ERİŞİMİ
+        try:
+            data = data_service.fetch(intent)
+        except AccessError as ae:
+            return self._err(str(ae), code="forbidden")
+        except Exception as exc:
+            _logger.exception("PATRON! veri erişim hatası")
+            log_vals.update({
+                "status": "error",
+                "error_message": _("Veri erişim hatası: %s") % str(exc),
+                "duration_ms": int((time.time() - started) * 1000),
+            })
+            try:
+                Log.create(log_vals)
+            except Exception:
+                pass
+            return self._err(_("Veriye erişilirken bir sorun oluştu."))
+
+        log_vals["data_model"] = data.get("model") or ""
+        log_vals["data_domain"] = json.dumps(data.get("domain") or [], default=str, ensure_ascii=False)
+        log_vals["row_count"] = int(data.get("row_count") or 0)
+        log_vals["raw_data"] = {
+            "rows": (data.get("rows") or [])[:100],
+            "aggregate": data.get("aggregate"),
+            "chart_hint": data.get("chart_hint"),
+        }
+
+        # Veri hiç yoksa LLM çağırmadan dön
+        if not data.get("rows"):
+            answer_text = data.get("message") or _("Bu sorguya uygun kayıt bulunamadı.")
+            log_vals.update({
+                "status": "partial",
+                "answer_text": answer_text,
+                "duration_ms": int((time.time() - started) * 1000),
+            })
+            log_id = Log.create(log_vals).id
+            return self._ok({
+                "log_id": log_id,
+                "session_token": session_token,
+                "text": answer_text,
+                "highlights": [],
+                "chart": None,
+                "table": [],
+                "intent": intent,
+                "duration_ms": log_vals["duration_ms"],
+            })
+
+        # 3) LLM YANITI
+        try:
+            llm = llm_service.ask(question, data, intent, history=history)
+        except AccessError as ae:
+            return self._err(str(ae), code="forbidden")
+        except Exception as exc:
+            _logger.exception("PATRON! LLM hatası")
+            log_vals.update({
+                "status": "error",
+                "error_message": _("LLM hatası: %s") % str(exc),
+                "duration_ms": int((time.time() - started) * 1000),
+            })
+            try:
+                Log.create(log_vals)
+            except Exception:
+                pass
+            return self._err(_("AI yanıtı üretilemedi. Lütfen tekrar deneyin."))
+
+        # 4) Grafik ve tablo üretimi
+        chart_hint = llm.get("chart_hint") or data.get("chart_hint") or "none"
+        chart = self._build_chart(data, chart_hint)
+        table = self._build_table(data)
+
+        log_vals.update({
+            "llm_model": llm.get("model"),
+            "answer_text": llm.get("text") or "",
+            "chart_data": chart,
+            "table_data": table,
+            "tokens_used": int(llm.get("tokens") or 0),
+            "duration_ms": int((time.time() - started) * 1000),
+            "status": "error" if llm.get("error") else "success",
+            "error_message": llm.get("error") or False,
+        })
+        log_id = Log.create(log_vals).id
+
+        return self._ok({
+            "log_id": log_id,
+            "session_token": session_token,
+            "text": llm.get("text") or "",
+            "highlights": llm.get("highlights") or [],
+            "chart": chart,
+            "table": table,
+            "intent": intent,
+            "duration_ms": log_vals["duration_ms"],
+            "tokens": log_vals["tokens_used"],
+        })
+
+    # =========================================================
+    # /patron/history — Önceki konuşma kayıtları
+    # =========================================================
+    @http.route(
+        "/patron/history",
+        type="json",
+        auth="user",
+        methods=["POST"],
+        csrf=False,
+    )
+    def history(self, session_token=None, limit=50, **kwargs):
+        """Kullanıcının sohbet geçmişini veya belirli bir oturumun mesajlarını döndürür."""
+        try:
+            self._require_patron()
+        except AccessError as ae:
+            return self._err(str(ae), code="forbidden")
+
+        try:
+            limit = max(1, min(int(limit or 50), 200))
+        except (TypeError, ValueError):
+            limit = 50
+
+        Log = request.env["patron.query.log"]
+        domain = [("user_id", "=", request.env.user.id)]
+        if session_token:
+            domain.append(("session_token", "=", session_token))
+
+        records = Log.search(domain, order="create_date asc, id asc", limit=limit)
+
+        messages = []
+        for r in records:
+            messages.append({
+                "id": r.id,
+                "session_token": r.session_token or "",
+                "question": r.question or "",
+                "answer": r.answer_text or "",
+                "chart": r.chart_data or None,
+                "table": r.table_data or [],
+                "intent_domain": r.intent_domain,
+                "intent_operation": r.intent_operation,
+                "status": r.status,
+                "created_at": r.create_date.isoformat() if r.create_date else None,
+            })
+
+        return self._ok({"messages": messages, "count": len(messages)})
+
+    # =========================================================
+    # /patron/sessions — Kullanıcının sohbet oturumları listesi
+    # =========================================================
+    @http.route(
+        "/patron/sessions",
+        type="json",
+        auth="user",
+        methods=["POST"],
+        csrf=False,
+    )
+    def sessions(self, limit=20, **kwargs):
+        """Son N farklı sohbet oturumunu özet satır halinde döndürür."""
+        try:
+            self._require_patron()
+        except AccessError as ae:
+            return self._err(str(ae), code="forbidden")
+
+        try:
+            limit = max(1, min(int(limit or 20), 100))
+        except (TypeError, ValueError):
+            limit = 20
+
+        Log = request.env["patron.query.log"]
+        records = Log.search(
+            [("user_id", "=", request.env.user.id), ("session_token", "!=", False)],
+            order="create_date desc",
+            limit=500,
+        )
+
+        seen = {}
+        for r in records:
+            if r.session_token in seen:
+                continue
+            seen[r.session_token] = {
+                "session_token": r.session_token,
+                "first_question": (r.question or "")[:80],
+                "last_at": r.create_date.isoformat() if r.create_date else None,
+            }
+            if len(seen) >= limit:
+                break
+
+        return self._ok({"sessions": list(seen.values())})
+
+    # =========================================================
+    # /patron/healthcheck — Ollama bağlantı testi
+    # =========================================================
+    @http.route(
+        "/patron/healthcheck",
+        type="json",
+        auth="user",
+        methods=["POST"],
+        csrf=False,
+    )
+    def healthcheck(self, **kwargs):
+        """Ollama sunucusunun ve seçili modelin hazır olup olmadığını test eder."""
+        try:
+            self._require_patron()
+        except AccessError as ae:
+            return self._err(str(ae), code="forbidden")
+
+        try:
+            result = request.env["patron.llm.service"].healthcheck()
+            return self._ok(result)
+        except Exception as exc:
+            _logger.exception("PATRON! healthcheck hatası")
+            return self._err(_("Sağlık kontrolü başarısız: %s") % str(exc))
+
+    # =========================================================
+    # GRAFİK / TABLO OLUŞTURUCULARI (sunucu tarafı normalize)
+    # =========================================================
+    def _build_chart(self, data, chart_hint):
+        """data.rows + chart_hint → Chart.js formatında payload."""
+        rows = data.get("rows") or []
+        if not rows or chart_hint == "none":
+            return None
+
+        # İlk satırın anahtarlarına bakarak label/value alanlarını tahmin et
+        first = rows[0]
+        if not isinstance(first, dict):
+            return None
+
+        keys = list(first.keys())
+        # Label adayı: string tipli ilk alan
+        # Value adayı: sayısal ilk alan
+        label_key = None
+        value_key = None
+        for k in keys:
+            v = first[k]
+            if label_key is None and isinstance(v, str):
+                label_key = k
+            elif value_key is None and isinstance(v, (int, float)):
+                value_key = k
+            if label_key and value_key:
+                break
+
+        if not label_key or not value_key:
+            return None
+
+        labels = [str(r.get(label_key, "")) for r in rows]
+        values = [float(r.get(value_key, 0) or 0) for r in rows]
+
+        return {
+            "type": chart_hint,
+            "labels": labels,
+            "datasets": [
+                {
+                    "label": value_key.replace("_", " ").title(),
+                    "data": values,
+                }
+            ],
+            "options": {
+                "responsive": True,
+                "maintainAspectRatio": False,
+                "plugins": {
+                    "legend": {"position": "bottom"},
+                    "title": {"display": False},
+                },
+            },
+        }
+
+    def _build_table(self, data):
+        """data.rows → frontend için hazır tablo yapısı."""
+        rows = data.get("rows") or []
+        if not rows:
+            return {"columns": [], "rows": []}
+
+        first = rows[0] if isinstance(rows[0], dict) else {}
+        columns = [
+            {"key": k, "label": k.replace("_", " ").title()}
+            for k in first.keys()
+        ]
+        return {
+            "columns": columns,
+            "rows": rows[:100],
+        }

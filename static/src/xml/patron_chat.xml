@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    PATRON! OWL 2 şablonu.
+    patron_chat.js içindeki PatronChat sınıfının render çıktısını üretir.
+    WhatsApp benzeri baloncuk, mesaj listesi, öneri çipleri ve grafik/tablo alanlarını içerir.
+-->
+<templates xml:space="preserve">
+
+    <t t-name="patron.Chat">
+        <div class="o_patron_chat">
+
+            <!-- BAŞLIK -->
+            <div class="o_patron_header">
+                <div class="o_patron_header_title">
+                    <span class="o_patron_logo">PATRON!</span>
+                    <small class="o_patron_subtitle">Yönetici Karar Destek</small>
+                </div>
+                <div class="o_patron_header_status">
+                    <t t-if="state.ollama.ok === true">
+                        <span class="o_patron_status_dot o_green"/>
+                        <span class="o_patron_status_text">
+                            Çevrimiçi — <t t-esc="state.ollama.model"/>
+                        </span>
+                    </t>
+                    <t t-elif="state.ollama.ok === false">
+                        <span class="o_patron_status_dot o_red"/>
+                        <span class="o_patron_status_text">Ollama bağlantısı yok</span>
+                    </t>
+                    <t t-else="">
+                        <span class="o_patron_status_dot o_gray"/>
+                        <span class="o_patron_status_text">Bağlantı kontrol ediliyor…</span>
+                    </t>
+                </div>
+                <div class="o_patron_header_actions">
+                    <button class="btn btn-sm btn-secondary" t-on-click="onNewSession">
+                        <i class="fa fa-plus-circle"/>
+                        Yeni Sohbet
+                    </button>
+                </div>
+            </div>
+
+            <!-- MESAJ LİSTESİ -->
+            <div class="o_patron_messages" t-ref="messageList">
+                <t t-foreach="state.messages" t-as="msg" t-key="msg.id">
+                    <div class="o_patron_bubble_row" t-att-class="msg.role === 'user' ? 'o_right' : 'o_left'">
+                        <div class="o_patron_bubble"
+                             t-att-class="(msg.role === 'user' ? 'o_user ' : 'o_assistant ') + (msg.status === 'error' ? 'o_error' : '')">
+
+                            <!-- Yazıyor göstergesi -->
+                            <t t-if="msg.typing">
+                                <div class="o_patron_typing">
+                                    <span/><span/><span/>
+                                </div>
+                            </t>
+
+                            <!-- Normal metin -->
+                            <t t-else="">
+                                <div class="o_patron_text" t-esc="msg.text"/>
+
+                                <!-- Öne çıkan içgörüler -->
+                                <t t-if="msg.highlights and msg.highlights.length">
+                                    <ul class="o_patron_highlights">
+                                        <t t-foreach="msg.highlights" t-as="hi" t-key="hi_index">
+                                            <li t-esc="hi"/>
+                                        </t>
+                                    </ul>
+                                </t>
+
+                                <!-- Grafik -->
+                                <t t-if="msg.chart">
+                                    <div class="o_patron_chart_wrapper">
+                                        <canvas t-att-id="'patron_chart_' + msg.id"/>
+                                    </div>
+                                </t>
+
+                                <!-- Tablo -->
+                                <t t-if="hasTable(msg)">
+                                    <div class="o_patron_table_wrapper">
+                                        <table class="o_patron_table">
+                                            <thead>
+                                                <tr>
+                                                    <t t-foreach="msg.table.columns" t-as="col" t-key="col_index">
+                                                        <th t-esc="col.label"/>
+                                                    </t>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <t t-foreach="msg.table.rows.slice(0, 20)" t-as="row" t-key="row_index">
+                                                    <tr>
+                                                        <t t-foreach="msg.table.columns" t-as="col" t-key="col_index">
+                                                            <td t-esc="formatCell(row[col.key])"/>
+                                                        </t>
+                                                    </tr>
+                                                </t>
+                                            </tbody>
+                                        </table>
+                                        <t t-if="msg.table.rows.length > 20">
+                                            <div class="o_patron_table_more">
+                                                … ve <t t-esc="msg.table.rows.length - 20"/> satır daha
+                                            </div>
+                                        </t>
+                                    </div>
+                                </t>
+
+                                <!-- Meta bilgi -->
+                                <div class="o_patron_meta">
+                                    <span class="o_patron_time" t-esc="formatTime(msg.at)"/>
+                                    <t t-if="msg.role === 'assistant' and msg.duration_ms">
+                                        <span class="o_patron_duration">
+                                            • <t t-esc="formatDuration(msg.duration_ms)"/>
+                                        </span>
+                                    </t>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+                </t>
+            </div>
+
+            <!-- ÖNERİ ÇİPLERİ -->
+            <t t-if="state.messages.length &lt;= 1">
+                <div class="o_patron_suggestions">
+                    <div class="o_patron_suggestions_label">Örnek sorular:</div>
+                    <div class="o_patron_suggestions_list">
+                        <t t-foreach="state.suggestions" t-as="sug" t-key="sug_index">
+                            <button class="o_patron_chip" t-on-click="() => this.onSuggestion(sug)">
+                                <t t-esc="sug"/>
+                            </button>
+                        </t>
+                    </div>
+                </div>
+            </t>
+
+            <!-- GİRİŞ ALANI -->
+            <div class="o_patron_input_bar">
+                <textarea t-ref="input"
+                          class="o_patron_input"
+                          placeholder="Sorunuzu yazın… (Enter: gönder, Shift+Enter: yeni satır)"
+                          t-att-disabled="state.isSending"
+                          t-on-input="onInput"
+                          t-on-keydown="onKeyDown"
+                          t-att-value="state.input"/>
+                <button class="o_patron_send btn btn-primary"
+                        t-on-click="sendMessage"
+                        t-att-disabled="state.isSending or !state.input.trim()">
+                    <t t-if="state.isSending">
+                        <i class="fa fa-spinner fa-spin"/>
+                    </t>
+                    <t t-else="">
+                        <i class="fa fa-paper-plane"/>
+                        Gönder
+                    </t>
+                </button>
+            </div>
+        </div>
+    </t>
+
+</templates>

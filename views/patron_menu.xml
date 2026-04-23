@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    PATRON! üst menü ve alt menü tanımları.
+    Tüm menü öğeleri "group_patron_user" grubuna kısıtlıdır; diğer kullanıcılar
+    menüyü göremez. Sohbet varsayılan action'dır, log görüntüleyici Yöneticiye açıktır.
+-->
+<odoo>
+    <data noupdate="0">
+
+        <!-- Üst menü: PATRON! -->
+        <menuitem
+            id="menu_patron_root"
+            name="PATRON!"
+            sequence="5"
+            groups="patron.group_patron_user"
+            web_icon="patron,static/description/icon.png"/>
+
+        <!-- Alt menü: Sohbet (varsayılan action) -->
+        <menuitem
+            id="menu_patron_chat"
+            name="Sohbet"
+            parent="menu_patron_root"
+            action="action_patron_chat"
+            sequence="10"
+            groups="patron.group_patron_user"/>
+
+        <!-- Alt menü: Sorgu Geçmişi (yalnızca Yönetici grubu) -->
+        <menuitem
+            id="menu_patron_query_log"
+            name="Sorgu Geçmişi"
+            parent="menu_patron_root"
+            action="action_patron_query_log"
+            sequence="20"
+            groups="patron.group_patron_manager"/>
+
+    </data>
+</odoo>

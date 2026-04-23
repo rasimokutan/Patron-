@@ -1,0 +1,5 @@
+# -*- coding: utf-8 -*-
+# models paketi giriş noktası.
+# Modül modelleri burada import edilerek ORM'e kayıt edilir.
+
+from . import patron_query_log

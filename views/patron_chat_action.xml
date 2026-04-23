@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    PATRON! sohbet ekranı için ir.actions.client tanımı.
+    Odoo 19 tarafında JS registry'ye kayıtlı "patron.chat_action" anahtarına bağlanır.
+    Menü bu action'ı açtığında ekranda OWL komponenti render edilir.
+-->
+<odoo>
+    <data noupdate="0">
+
+        <record id="action_patron_chat" model="ir.actions.client">
+            <field name="name">PATRON! Sohbet</field>
+            <field name="tag">patron.chat_action</field>
+            <field name="target">current</field>
+            <field name="context">{}</field>
+        </record>
+
+    </data>
+</odoo>
