@@ -24,6 +24,37 @@ bakışta görmek, bir sonraki seansın ilk adımını belirlemek.
 
 ## 📅 Seans Günlüğü
 
+### Seans 2 — 2026-04-24 (Hafta 1, Gün 2)
+
+**Yapılanlar:**
+- ✅ Şema taslağı onaylandı (conversation + message, store=True user_id, migration stratejisi, otomatik push)
+- ✅ `models/patron_conversation.py` — başlık, user, company, compute_stats, session_token, update_title yardımcı metodu
+- ✅ `models/patron_message.py` — role (user/assistant/tool/system), tool_calls/result JSON, chart/table_data, related+store user_id, sequence otomatik atama
+- ✅ `models/__init__.py` güncellendi
+- ✅ `security/ir.model.access.csv` — conversation+message için 4 yeni satır
+- ✅ `security/patron_security.xml` — 4 yeni record rule
+- ✅ `views/patron_conversation_views.xml` — tree/form/search + message readonly form + 2 action
+- ✅ `views/patron_menu.xml` — "Konuşmalar" ve "Mesajlar" alt menüleri
+- ✅ `__manifest__.py` data listesine yeni view eklendi
+- ✅ `migrations/19.0.2.0.0/post-migration.py` — query.log → conversation+message dönüşümü; rerun güvenli
+
+**Commit'ler (3 adet, hepsi push'lu):**
+- `feat(models): patron.conversation ve patron.message modelleri eklendi`
+- `feat(security): conversation ve message için access + record rules` (+ views + menu + manifest)
+- `feat(migrations): 19.0.2.0.0 — query.log'u conversation+message'a dönüştür`
+
+**Sonraki Seansın İlk Adımı (Gün 3):**
+1. `odoo-bin -u patron -d odoo19_v1` ile modülü yükle, migration'ın temiz çalıştığını doğrula
+2. Odoo UI'da "PATRON! > Konuşmalar" ve "Mesajlar" menülerinin göründüğünü, kayıtların migrate olduğunu teyit et
+3. `tools/` dizin iskeleti: `base_tool.py` (AbstractModel) + `tool_registry.py`
+4. İlk tool: `get_sales_summary` — mevcut `_fetch_sales` kodundan türet, JSON Schema ekle
+
+**Açık Sorular / Riskler:**
+- Migration'ın gerçek DB'de çalıştığını görene kadar rerun güvenliği kağıt üzerinde; Gün 3'te üzerinden geçeceğiz
+- `fields.Json` widget="json" Odoo 19'da mevcut mu teyit edilecek (form view'da kullanıldı)
+
+---
+
 ### Seans 1 — 2026-04-24 (Hafta 1, Gün 1)
 
 **Yapılanlar:**
