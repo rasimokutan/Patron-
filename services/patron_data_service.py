@@ -182,7 +182,7 @@ class PatronDataService(models.AbstractModel):
         if partner_ids:
             base_domain.append(("partner_id", "in", partner_ids))
 
-        SaleOrder = self.env["sale.order"].sudo(False)
+        SaleOrder = self.env["sale.order"]
 
         # ERKEN ÇIKIŞ: Ürün kırılımı isteniyorsa (operation ne olursa olsun)
         # sale.order.line bazında oku. Bu, "kaçar tane satılmış" gibi soruların
@@ -293,7 +293,7 @@ class PatronDataService(models.AbstractModel):
             if order_ids:
                 try:
                     self._check_model("sale.order.line")
-                    Line = self.env["sale.order.line"].sudo(False)
+                    Line = self.env["sale.order.line"]
                     lines = Line.search_read(
                         domain=[("order_id", "in", order_ids)],
                         fields=["order_id", "product_id", "product_uom_qty", "price_subtotal"],
@@ -333,7 +333,7 @@ class PatronDataService(models.AbstractModel):
         """
         self._check_model("sale.order.line")
 
-        SaleOrder = self.env["sale.order"].sudo(False)
+        SaleOrder = self.env["sale.order"]
         order_id_list = SaleOrder.search(base_domain, limit=self.MAX_ROWS).ids
 
         if not order_id_list:
@@ -348,7 +348,7 @@ class PatronDataService(models.AbstractModel):
             }
 
         line_domain = [("order_id", "in", order_id_list)]
-        Line = self.env["sale.order.line"].sudo(False)
+        Line = self.env["sale.order.line"]
         groups = Line.read_group(
             domain=line_domain,
             fields=["product_uom_qty:sum", "price_subtotal:sum", "id:count"],
@@ -396,7 +396,7 @@ class PatronDataService(models.AbstractModel):
             ("date_order", "<=", end + " 23:59:59"),
         ]
 
-        Purchase = self.env["purchase.order"].sudo(False)
+        Purchase = self.env["purchase.order"]
 
         if operation == "ranking":
             groups = Purchase.read_group(
@@ -489,7 +489,7 @@ class PatronDataService(models.AbstractModel):
         if product_ids:
             base_domain.append(("product_id", "in", product_ids))
 
-        Quant = self.env["stock.quant"].sudo(False)
+        Quant = self.env["stock.quant"]
 
         if operation in ("ranking", "total"):
             groups = Quant.read_group(
@@ -556,7 +556,7 @@ class PatronDataService(models.AbstractModel):
             ("invoice_date", "<=", end),
         ]
 
-        Move = self.env["account.move"].sudo(False)
+        Move = self.env["account.move"]
 
         if operation in ("trend", "total", "comparison"):
             groups = Move.read_group(
@@ -625,7 +625,7 @@ class PatronDataService(models.AbstractModel):
             ("date_start", "<=", end + " 23:59:59"),
         ]
 
-        Production = self.env["mrp.production"].sudo(False)
+        Production = self.env["mrp.production"]
 
         if operation in ("ranking", "total"):
             groups = Production.read_group(
