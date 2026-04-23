@@ -1,0 +1,8 @@
+# -*- coding: utf-8 -*-
+# PATRON! tool katmanı — LLM'in çağırabileceği her fonksiyon burada bir
+# AbstractModel olarak tanımlanır. base_tool soyut temel, tool_registry
+# keşif + dispatch noktası, kalanı her bir tool dosyası.
+
+from . import base_tool
+from . import tool_registry
+from . import get_sales_summary

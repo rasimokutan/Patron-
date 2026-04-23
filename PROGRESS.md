@@ -24,6 +24,35 @@ bakışta görmek, bir sonraki seansın ilk adımını belirlemek.
 
 ## 📅 Seans Günlüğü
 
+### Seans 4 — 2026-04-24 (Hafta 1, Gün 4) — Tool katmanı iskeleti + ilk tool
+
+**Yapılanlar:**
+- ✅ `tools/__init__.py` + `tools/base_tool.py` — `patron.base.tool` AbstractModel (tool_name/description/json_schema sınıf özniteliği, `get_schema()` Ollama formatı, `execute()` süre+hata yakalamalı dispatch)
+- ✅ `tools/tool_registry.py` — `patron.tool.registry` (KNOWN_TOOLS dict, `get_all_schemas()`, `dispatch(name, args)`, `list_tool_names()`)
+- ✅ `tools/get_sales_summary.py` — ilk tool: period (today/week/month/quarter/year) + start/end + operation (total/trend/ranking) + limit. `patron.data.service.fetch` üzerine köprü.
+- ✅ Kök `__init__.py`'a `from . import tools` eklendi
+- ✅ Modül upgrade temiz (88 modül, 7s)
+- ✅ Canlı DB smoke test (python -c + Registry cursor):
+  - `list_tool_names()` → `['get_sales_summary']`
+  - `get_all_schemas()` → Ollama formatında 1 schema
+  - `dispatch('get_sales_summary', {'period':'month','operation':'total'})` → 40.000 TL, 2 sipariş, 94ms
+  - `dispatch('bogus_tool', {})` → `status=error, error='Bilinmeyen tool: bogus_tool'`
+
+**Commit'ler:**
+- `feat(tools): base_tool + tool_registry + get_sales_summary — ilk tool canlıda`
+
+**Sonraki Seansın İlk Adımı (Gün 5):**
+1. Orchestrator iskeleti: `services/patron_agent.py` — Ollama `/api/chat` + tools + ReAct döngüsü (max 3 tur)
+2. Mevcut keyword-intent fast path ile tool-call agent path'ini orchestrator seçer
+3. Chat controller'da yeni orchestrator'a geçiş, conversation+message kaydı
+4. UI: "Bu ayın satış özeti" sorusu uçtan uca çalışsın
+
+**Açık Sorular / Riskler:**
+- `enum` içindeki "default" JSON Schema'da Ollama qwen2.5 tarafından nasıl yorumlanıyor — test edilecek
+- Tool çağrısı parametrelerinin TR string gelme ihtimali (örn. period="bu ay") — Gün 5 orchestrator'da normalize
+
+---
+
 ### Seans 3 — 2026-04-24 (Hafta 1, Gün 3) — Migration doğrulama
 
 **Yapılanlar:**

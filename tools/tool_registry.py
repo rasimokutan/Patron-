@@ -1,0 +1,69 @@
+# -*- coding: utf-8 -*-
+# patron.tool.registry — Tool keşif ve dispatch servisi.
+# Kayıtlı tool'lar KNOWN_TOOLS sözlüğünde: tool_name -> odoo model _name eşlemesi.
+# LLM'e gönderilecek schema listesini ve tool_name ile çağrıyı buradan yönetiriz.
+# Magic yok; yeni tool eklemek için bir model yaz, burayı tek satır güncelle.
+
+import logging
+
+from odoo import models, api
+
+_logger = logging.getLogger(__name__)
+
+
+class PatronToolRegistry(models.AbstractModel):
+    _name = "patron.tool.registry"
+    _description = "PATRON! Tool Registry"
+
+    # tool_name -> odoo env model adı
+    # Yeni tool eklendikçe BURAYA satır eklenir. Tek kaynak.
+    KNOWN_TOOLS = {
+        "get_sales_summary": "patron.tool.get_sales_summary",
+    }
+
+    # -----------------------------------------------------------
+    # Ollama'ya gönderilecek tüm tool schema listesi
+    # -----------------------------------------------------------
+    @api.model
+    def get_all_schemas(self):
+        schemas = []
+        for tool_name, model_name in self.KNOWN_TOOLS.items():
+            tool = self.env.get(model_name)
+            if tool is None:
+                _logger.warning("PATRON! registry: '%s' modeli bulunamadı, atlanıyor", model_name)
+                continue
+            schemas.append(tool.get_schema())
+        return schemas
+
+    # -----------------------------------------------------------
+    # LLM çağrısı ile gelen (tool_name, arguments) ikilisini çalıştır
+    # -----------------------------------------------------------
+    @api.model
+    def dispatch(self, tool_name, arguments=None):
+        """LLM'den gelen tool call'u çalıştırır ve execute() sonucunu geri verir."""
+        if tool_name not in self.KNOWN_TOOLS:
+            return {
+                "status": "error",
+                "data": None,
+                "error": "Bilinmeyen tool: %s" % tool_name,
+                "latency_ms": 0,
+                "tool_name": tool_name,
+            }
+        model_name = self.KNOWN_TOOLS[tool_name]
+        tool = self.env.get(model_name)
+        if tool is None:
+            return {
+                "status": "error",
+                "data": None,
+                "error": "Tool modeli kayıtlı değil: %s" % model_name,
+                "latency_ms": 0,
+                "tool_name": tool_name,
+            }
+        return tool.execute(arguments or {})
+
+    # -----------------------------------------------------------
+    # Debug / teşhis için kısa özet
+    # -----------------------------------------------------------
+    @api.model
+    def list_tool_names(self):
+        return sorted(self.KNOWN_TOOLS.keys())
