@@ -5,7 +5,7 @@
 
 {
     "name": "PATRON! - Yönetici Karar Destek",
-    "version": "19.0.1.3.1",
+    "version": "19.0.2.0.0",
     "summary": "Türkçe, salt okunur, Ollama tabanlı yönetim sohbet asistanı",
     "description": """
 PATRON! Modülü
