@@ -34,7 +34,10 @@ bakışta görmek, bir sonraki seansın ilk adımını belirlemek.
 - ✅ `services/patron_data_service.py`'da 8 yerde `.sudo(False)` kaldırıldı (Kural 1 temizliği)
 - ✅ Manifest versiyonu `19.0.1.3.1 → 19.0.2.0.0` yükseltildi (major feature hattı)
 - ✅ PROGRESS.md oluşturuldu (bu dosya)
-- ⏳ Ollama healthcheck — sıradaki adım
+- ✅ Ollama healthcheck yapıldı:
+  - Yüklü modeller: `qwen2.5:7b` (4.68 GB, Q4_K_M, 7.6B), `nomic-embed-text`, `llama3.2:3b`
+  - Tool-calling API (`/api/chat` + `tools`) doğrulandı — "Bu ayın satış özeti" sorusu → `get_sales_summary(period="month")` doğru seçildi
+  - Türkçe yanıt kalitesi makul: 32 token, 6.4 sn (ilk çağrı, model yükleme dahil)
 
 **Commit'ler:**
 - `chore: v19.0.1.3.1 baseline`
