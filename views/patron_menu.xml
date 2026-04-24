@@ -42,6 +42,24 @@
             sequence="18"
             groups="patron.group_patron_manager"/>
 
+        <!-- Alt menü: Uyarı Kuralları (Yönetici) -->
+        <menuitem
+            id="menu_patron_alert"
+            name="Uyarı Kuralları"
+            parent="menu_patron_root"
+            action="action_patron_alert"
+            sequence="20"
+            groups="patron.group_patron_manager"/>
+
+        <!-- Alt menü: Uyarı Olayları (Yönetici + Kullanıcı okuma) -->
+        <menuitem
+            id="menu_patron_alert_event"
+            name="Uyarı Olayları"
+            parent="menu_patron_root"
+            action="action_patron_alert_event"
+            sequence="25"
+            groups="patron.group_patron_user"/>
+
         <!-- Alt menü: Sorgu Geçmişi (yalnızca Yönetici grubu, eski log) -->
         <menuitem
             id="menu_patron_query_log"

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    PATRON! uyarı sistemi veri tanımları.
+    - Günlük cron: patron.alert.evaluate_all() çağrısı.
+    - 3 örnek kural (noupdate="1"): stok altı 10, vade 7 gün, ciro düşüşü %20.
+-->
+<odoo>
+    <data noupdate="1">
+
+        <!-- CRON: Her gün sabah 08:00 -->
+        <record id="ir_cron_patron_alert" model="ir.cron">
+            <field name="name">PATRON! Uyarı Değerlendirme</field>
+            <field name="model_id" ref="model_patron_alert"/>
+            <field name="state">code</field>
+            <field name="code">model.evaluate_all()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="active" eval="True"/>
+        </record>
+
+        <!-- Örnek kurallar -->
+        <record id="patron_alert_stock_low" model="patron.alert">
+            <field name="name">Stok Altı (10 adet eşik)</field>
+            <field name="rule_type">stock_low</field>
+            <field name="threshold">10.0</field>
+            <field name="active" eval="True"/>
+            <field name="sequence">10</field>
+            <field name="notes">qty_available &lt; 10 olan fiziksel ürünleri raporlar (0 olanlar dahil değil).</field>
+        </record>
+
+        <record id="patron_alert_overdue_7" model="patron.alert">
+            <field name="name">Vadesi 7+ Gün Geçen Faturalar</field>
+            <field name="rule_type">overdue</field>
+            <field name="threshold">7.0</field>
+            <field name="active" eval="True"/>
+            <field name="sequence">20</field>
+            <field name="notes">invoice_date_due &lt; today - 7 gün ve payment_state in [not_paid, partial].</field>
+        </record>
+
+        <record id="patron_alert_revenue_drop_20" model="patron.alert">
+            <field name="name">Ciro Düşüşü %20</field>
+            <field name="rule_type">revenue_drop</field>
+            <field name="threshold">20.0</field>
+            <field name="active" eval="True"/>
+            <field name="sequence">30</field>
+            <field name="notes">Bu ay toplamı, geçen aya göre %20'den fazla düştüyse tetiklenir.</field>
+        </record>
+
+    </data>
+</odoo>

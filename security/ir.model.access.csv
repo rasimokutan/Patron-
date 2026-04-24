@@ -5,3 +5,7 @@ access_patron_conversation_user,patron.conversation.user,model_patron_conversati
 access_patron_conversation_manager,patron.conversation.manager,model_patron_conversation,group_patron_manager,1,1,1,1
 access_patron_message_user,patron.message.user,model_patron_message,group_patron_user,1,0,1,0
 access_patron_message_manager,patron.message.manager,model_patron_message,group_patron_manager,1,1,1,1
+access_patron_alert_user,patron.alert.user,model_patron_alert,group_patron_user,1,0,0,0
+access_patron_alert_manager,patron.alert.manager,model_patron_alert,group_patron_manager,1,1,1,1
+access_patron_alert_event_user,patron.alert.event.user,model_patron_alert_event,group_patron_user,1,1,0,0
+access_patron_alert_event_manager,patron.alert.event.manager,model_patron_alert_event,group_patron_manager,1,1,1,1
