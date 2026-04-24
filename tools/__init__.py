@@ -13,3 +13,6 @@ from . import get_accounting_summary
 from . import get_mrp_summary
 from . import get_recent_orders
 from . import get_invoices_by_partner
+from . import get_sales_by_product
+from . import get_low_stock_alert
+from . import get_cashflow_summary

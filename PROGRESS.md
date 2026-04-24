@@ -24,6 +24,37 @@ bakışta görmek, bir sonraki seansın ilk adımını belirlemek.
 
 ## 📅 Seans Günlüğü
 
+### Seans 10 — 2026-04-24 (Hafta 2, Gün 10) — smoke matrix + hybrid + 3 yeni tool (11 toplam)
+
+**Yapılanlar:**
+- ✅ **Smoke matrix — 16 Türkçe soru × 8 tool:** 14/16 doğru (%87.5), ortalama 22s. Hatalar ikisi de `get_purchase_summary`'de: "ödeme yapıldı" → accounting'e kaydı, "alım yaptığımız tedarikçiler" → tool None. Purchase description'ı güçlendirildi (alım/ödeme/tedarikçi anahtarları belirgin; ödemenin purchase kapsamında olduğu not edildi).
+- ✅ **Hybrid orchestrator:** `use_agent="auto"` modu controller'a eklendi. Chitchat fast path'te kalıyor (llm_service.chat), diğer her şey patron.agent'a yönleniyor. `True/False` eski davranış; default yine False (geri uyumluluk).
+- ✅ **3 yeni tool:**
+  - `get_sales_by_product` → data_service `wants_product_breakdown=True` yoluyla ürün bazında adet+ciro. 5 ürün, 971 adet, 261.160 TL toplam.
+  - `get_low_stock_alert` → stock ranking + python-side threshold filtre. threshold=500 ile 5 ürün < 500 adet döndürdü.
+  - `get_cashflow_summary` → accounting comparison op. İlk denemede 0 döndü — Odoo 19 `read_group` çoklu groupby'ı **lazy=True** ile tek seviye veriyor. `lazy=False` eklendi ve çalıştı: Gelen 224.340 TL, Giden 137.378,4 TL, Net 86.961,6 TL.
+- ✅ **LLM end-to-end (3/4 başarılı):**
+  - cashflow → doğru seçti + tam sayılarla özetledi (35s)
+  - sales_by_product → Polo 353/112.960 TL, Basic 312/68.640 TL, Oversize 306/79.560 TL (27s)
+  - low_stock → tool seçti ama threshold=500 yerine default 50 kullandı → description sertleştirildi
+  - purchase "alım yaptığımız tedarikçiler" hâlâ tool None — kalıcı iyileştirme Gün 11'de
+- ✅ Modül upgrade temiz (1.08s), registry 351 query.
+
+**Notlar:**
+- **Tool sayısı 11.** Hafta 2 hedefi 15+ → 4 tool kaldı, Gün 11–12'de tamamlanır.
+- Odoo 19 `read_group` lazy davranışı önemli bir gotcha — başka yerlerde çoklu groupby varsa kontrol edilmeli. Şu an sadece accounting'de vardı.
+- Purchase tool'u qwen2.5:7b için zor kaldı; alternatif: description'a 2-3 few-shot örneği eklemek veya intent_service yardımı (hybrid'in fast path bacağını zorlamak). Gün 11 eksperimanı.
+- Hybrid modun UI'dan default olarak mı çalışacağı — şimdilik frontend eski toggle'ı (True/False) kullanıyor; "Otomatik" seçeneği için UI güncellemesi Gün 11.
+- Commit'ler: `feat(tools): get_sales_by_product + get_low_stock_alert + get_cashflow_summary`, `feat(controller): hybrid (use_agent=auto) orchestrator`, `fix(data-service): accounting read_group lazy=False`, `docs(tools): purchase/low_stock description sertleştirildi`
+
+**Sonraki Seansın İlk Adımı (Hafta 2, Gün 11):**
+- 4 yeni tool: `get_customer_balance`, `get_supplier_balance`, `get_overdue_invoices`, `get_production_pipeline` — Hafta 2 hedefi 15+'a ulaşır.
+- Purchase tool için few-shot örneği veya intent_service pre-route
+- UI'da "Otomatik (Hybrid)" radio seçeneği
+- Chart.js görselleştirmesi (v0.2 DoD): chart_hint → gerçek render
+
+---
+
 ### Seans 9 — 2026-04-24 (Hafta 2, Gün 9) — 3 yeni tool daha (mrp + recent + invoices_by_partner)
 
 **Yapılanlar:**
