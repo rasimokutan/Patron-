@@ -59,6 +59,48 @@
                 </div>
             </div>
 
+            <!-- UYARI BANNER -->
+            <t t-if="state.alerts.items.length and !state.alerts.dismissed">
+                <div class="o_patron_alert_banner">
+                    <div class="o_patron_alert_banner_head">
+                        <span class="o_patron_alert_title">
+                            <i class="fa fa-exclamation-triangle"/>
+                            Dikkat edilmesi gereken <t t-esc="state.alerts.items.length"/> uyarı
+                        </span>
+                        <div class="o_patron_alert_banner_actions">
+                            <button class="btn btn-sm btn-outline-light"
+                                    t-on-click="() => this.onAcknowledgeAllAlerts()"
+                                    title="Tüm uyarıları onayla">
+                                <i class="fa fa-check-double"/> Hepsini Onayla
+                            </button>
+                            <button class="btn btn-sm btn-light"
+                                    t-on-click="() => this.onDismissAlerts()"
+                                    title="Şimdilik gizle">
+                                <i class="fa fa-times"/>
+                            </button>
+                        </div>
+                    </div>
+                    <ul class="o_patron_alert_list">
+                        <t t-foreach="state.alerts.items.slice(0, 5)" t-as="al" t-key="al.id">
+                            <li class="o_patron_alert_item">
+                                <span class="o_patron_alert_badge" t-esc="al.rule_type"/>
+                                <span class="o_patron_alert_summary" t-esc="al.summary"/>
+                                <button class="btn btn-sm btn-link"
+                                        t-on-click="() => this.onAcknowledgeAlert(al.id)"
+                                        title="Bu uyarıyı onayla">
+                                    <i class="fa fa-check"/>
+                                </button>
+                            </li>
+                        </t>
+                        <t t-if="state.alerts.items.length > 5">
+                            <li class="o_patron_alert_more">
+                                … ve <t t-esc="state.alerts.items.length - 5"/> uyarı daha
+                            </li>
+                        </t>
+                    </ul>
+                </div>
+            </t>
+
             <!-- MESAJ LİSTESİ -->
             <div class="o_patron_messages" t-ref="messageList">
                 <t t-foreach="state.messages" t-as="msg" t-key="msg.id">
@@ -90,6 +132,24 @@
                                 <t t-if="msg.chart">
                                     <div class="o_patron_chart_wrapper">
                                         <canvas t-att-id="'patron_chart_' + msg.id"/>
+                                    </div>
+                                </t>
+
+                                <!-- İndirme butonu (export tool çıktısı) -->
+                                <t t-if="msg.download and msg.download.url">
+                                    <div class="o_patron_download">
+                                        <a class="btn btn-sm btn-success"
+                                           t-att-href="msg.download.url"
+                                           t-att-download="msg.download.filename"
+                                           target="_blank">
+                                            <i class="fa fa-download"/>
+                                            <t t-esc="msg.download.filename"/>
+                                            <t t-if="msg.download.size_bytes">
+                                                <small class="o_patron_download_size">
+                                                    (<t t-esc="formatSize(msg.download.size_bytes)"/>)
+                                                </small>
+                                            </t>
+                                        </a>
                                     </div>
                                 </t>
 

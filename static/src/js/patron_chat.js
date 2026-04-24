@@ -33,6 +33,7 @@ export class PatronChat extends Component {
             //   agent → her soru ReAct tool-calling (use_agent=true)
             mode: "auto",
             ollama: { ok: null, model: null, url: null },
+            alerts: { items: [], dismissed: false },
             suggestions: [
                 _t("Bu ay en çok satış yapan 5 müşteri kim?"),
                 _t("Geçen çeyrekte aylık ciro trendi nasıl?"),
@@ -50,6 +51,7 @@ export class PatronChat extends Component {
             await this._ensureChartJs();
             this._greet();
             this._healthcheck();
+            this._loadAlerts();
         });
 
         onMounted(() => {
@@ -163,6 +165,7 @@ export class PatronChat extends Component {
                 highlights: result.highlights || [],
                 chart: result.chart || null,
                 table: result.table || null,
+                download: result.download || null,
                 status: result.status || "success",
                 duration_ms: result.duration_ms,
                 tokens: result.tokens,
@@ -319,6 +322,56 @@ export class PatronChat extends Component {
     }
 
     // =========================================================
+    // UYARI BANNER — patron.alert.event kaynaklı
+    // =========================================================
+    async _loadAlerts() {
+        try {
+            const res = await this.rpc("/patron/alerts", {
+                only_unacknowledged: true,
+                limit: 10,
+            });
+            if (res && res.ok && Array.isArray(res.items)) {
+                this.state.alerts.items = res.items;
+                this.state.alerts.dismissed = false;
+            }
+        } catch (e) {
+            // Alert endpoint'i sohbeti bloke etmez
+        }
+    }
+
+    async onAcknowledgeAlert(eventId) {
+        if (!eventId) return;
+        try {
+            await this.rpc("/patron/alerts/acknowledge", {
+                event_ids: [eventId],
+            });
+        } catch (e) {
+            this.notification.add(_t("Onay gönderilemedi."), { type: "warning" });
+            return;
+        }
+        this.state.alerts.items = this.state.alerts.items.filter(
+            (a) => a.id !== eventId
+        );
+    }
+
+    async onAcknowledgeAllAlerts() {
+        const ids = this.state.alerts.items.map((a) => a.id);
+        if (!ids.length) return;
+        try {
+            await this.rpc("/patron/alerts/acknowledge", { event_ids: ids });
+        } catch (e) {
+            this.notification.add(_t("Toplu onay başarısız."), { type: "warning" });
+            return;
+        }
+        this.state.alerts.items = [];
+        this.state.alerts.dismissed = true;
+    }
+
+    onDismissAlerts() {
+        this.state.alerts.dismissed = true;
+    }
+
+    // =========================================================
     // ŞABLON YARDIMCILARI
     // =========================================================
     _newSessionToken() {
@@ -344,6 +397,13 @@ export class PatronChat extends Component {
     hasTable(msg) {
         return msg && msg.table && msg.table.columns && msg.table.columns.length > 0
             && msg.table.rows && msg.table.rows.length > 0;
+    }
+
+    formatSize(bytes) {
+        if (!bytes) return "";
+        if (bytes < 1024) return `${bytes} B`;
+        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+        return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
     }
 
     formatCell(value) {
