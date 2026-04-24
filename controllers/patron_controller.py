@@ -419,6 +419,74 @@ class PatronController(http.Controller):
             return self._err(_("Sağlık kontrolü başarısız: %s") % str(exc))
 
     # =========================================================
+    # /patron/alerts — Son tetiklenen uyarı olayları (banner için)
+    # =========================================================
+    @http.route(
+        "/patron/alerts",
+        type="json",
+        auth="user",
+        methods=["POST"],
+        csrf=False,
+    )
+    def alerts(self, only_unacknowledged=True, limit=20, **kwargs):
+        """Patron grubu için son uyarı olaylarını döner."""
+        try:
+            self._require_patron()
+        except AccessError as ae:
+            return self._err(str(ae), code="forbidden")
+
+        Event = request.env["patron.alert.event"]
+        domain = []
+        if only_unacknowledged:
+            domain.append(("acknowledged", "=", False))
+        try:
+            events = Event.search(domain, order="triggered_at desc, id desc",
+                                  limit=max(1, min(int(limit or 20), 100)))
+        except Exception as exc:
+            _logger.exception("PATRON! alerts hatası")
+            return self._err(_("Uyarılar alınamadı: %s") % str(exc))
+
+        items = [{
+            "id": e.id,
+            "alert_id": e.alert_id.id,
+            "alert_name": e.alert_id.name,
+            "rule_type": e.alert_id.rule_type,
+            "triggered_at": e.triggered_at and e.triggered_at.isoformat() or None,
+            "summary": e.summary,
+            "acknowledged": e.acknowledged,
+        } for e in events]
+
+        return self._ok({"count": len(items), "items": items})
+
+    @http.route(
+        "/patron/alerts/acknowledge",
+        type="json",
+        auth="user",
+        methods=["POST"],
+        csrf=False,
+    )
+    def alerts_acknowledge(self, event_ids=None, **kwargs):
+        """Verilen olay ID'lerini 'onaylandı' işaretler."""
+        try:
+            self._require_patron()
+        except AccessError as ae:
+            return self._err(str(ae), code="forbidden")
+
+        ids = []
+        for v in (event_ids or []):
+            try:
+                ids.append(int(v))
+            except (TypeError, ValueError):
+                continue
+        if not ids:
+            return self._ok({"updated": 0})
+
+        Event = request.env["patron.alert.event"]
+        events = Event.browse(ids).exists()
+        events.write({"acknowledged": True})
+        return self._ok({"updated": len(events)})
+
+    # =========================================================
     # AGENT PATH — patron.agent (ReAct tool-calling) adaptörü
     # =========================================================
     def _ask_via_agent(self, question, session_token, conversation_id, started):
@@ -461,9 +529,10 @@ class PatronController(http.Controller):
         if result.get("status") != "success":
             return self._err(result.get("error") or _("Agent yanıtı üretilemedi."))
 
-        # Son başarılı tool mesajından rows/chart_hint çek (grafik + tablo için)
+        # Son başarılı tool mesajından rows/chart_hint + export download çek
         chart = None
         table = {"columns": [], "rows": []}
+        download = None
         conv_id = result.get("conversation_id")
         if conv_id:
             last_tool_msg = Msg.search(
@@ -480,6 +549,14 @@ class PatronController(http.Controller):
                 }
                 chart = self._build_chart(shim, shim["chart_hint"])
                 table = self._build_table(shim)
+                # Export tool çağrılmışsa indirme bilgisini bağla
+                if tool_data.get("download_url") and tool_data.get("filename"):
+                    download = {
+                        "url": tool_data["download_url"],
+                        "filename": tool_data["filename"],
+                        "size_bytes": tool_data.get("size_bytes"),
+                        "source_tool": tool_data.get("source_tool"),
+                    }
 
         return self._ok({
             "session_token": session_token,
@@ -487,6 +564,7 @@ class PatronController(http.Controller):
             "text": result.get("text") or "",
             "chart": chart,
             "table": table,
+            "download": download,
             "tool_calls": result.get("tool_calls") or [],
             "turns": result.get("turns"),
             "model": result.get("model"),
