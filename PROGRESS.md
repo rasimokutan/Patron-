@@ -24,6 +24,40 @@ bakışta görmek, bir sonraki seansın ilk adımını belirlemek.
 
 ## 📅 Seans Günlüğü
 
+### Seans 5 — 2026-04-24 (Hafta 1, Gün 5) — Agent orchestrator (ReAct loop)
+
+**Yapılanlar:**
+- ✅ `services/patron_agent.py` — `patron.agent` AbstractModel, Ollama `/api/chat` + `tools` parametreli ReAct loop (max 3 tur)
+- ✅ Config: `patron.ollama_agent_model` → `patron.ollama_model` → default `qwen2.5:7b` (tool-calling için tercih)
+- ✅ Sistem promptu: veri sadakati + Türkçe + tool uydurmama + kısa final cevap kuralları
+- ✅ Her turda patron.message persist: user → assistant(tool_calls) → tool(result) → assistant(final)
+- ✅ Mesaj geçmişi Ollama formatına dönüşümü (`_build_messages`, son 10 mesaj)
+- ✅ `services/__init__.py` güncellendi
+- ✅ Modül upgrade temiz
+- ✅ **Canlı ReAct smoke test**: "Bu ayın toplam satış tutarı ne kadar?"
+  - turn 1: LLM → `get_sales_summary({period:'today', operation:'total'})` (dispatch 77ms)
+  - turn 2: LLM → "Bu ayın toplam satış tutarı 0 TL'dir..."
+  - total: **25.9s, 2 tur, qwen2.5:7b, conv_id=8, 4 mesaj persist edildi**
+- ✅ Mesaj sırası DB'de doğrulandı: #1 user, #2 assistant+tool_calls, #3 tool+tool_result, #4 assistant
+
+**Commit'ler:**
+- `feat(agent): patron.agent ReAct orchestrator — ilk uçtan uca tool-call döngüsü`
+
+**Not — gözlem:**
+- LLM `period='today'` seçti, "bu ay" için `'month'` beklenirdi. Tool description'a daha net örnekler eklemek Day 6-7'de. Core mekanizma doğru çalışıyor.
+
+**Sonraki Seansın İlk Adımı (Gün 6):**
+1. `controllers/patron_controller.py` → `/patron/ask` yeni agent path'i de sunsun (flag ile: `use_agent=True`)
+2. Fast path (keyword intent) + Agent path ikisi birlikte, orchestrator hangi yolu seçer — basit karar: intent_service güvenilirliği düşükse agent'a düş
+3. UI'dan uçtan uca test: Odoo'yu başlat, sohbet aç, "bu ayın satışı" sor
+4. Grafik/tablo frontend'i agent yanıtı için de çalışsın (chart_hint yolu)
+
+**Açık Sorular / Riskler:**
+- Tool-call parametre yorumu ("bu ay" → month) — tool description + system prompt'a örnek ekle
+- 25s latency kabul edilebilir mi — ilk çağrı model warmup dahil; 2. çağrı çok daha hızlı olur, Gün 6'da ölç
+
+---
+
 ### Seans 4 — 2026-04-24 (Hafta 1, Gün 4) — Tool katmanı iskeleti + ilk tool
 
 **Yapılanlar:**
