@@ -556,6 +556,10 @@ class PatronDataService(models.AbstractModel):
             ("invoice_date", "<=", end),
         ]
 
+        partner_ids = (intent.get("entities") or {}).get("partner_id")
+        if partner_ids:
+            base_domain.append(("partner_id", "in", partner_ids))
+
         Move = self.env["account.move"]
 
         if operation in ("trend", "total", "comparison"):
