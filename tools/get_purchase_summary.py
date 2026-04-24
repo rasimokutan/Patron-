@@ -13,12 +13,16 @@ class GetPurchaseSummary(models.AbstractModel):
 
     tool_name = "get_purchase_summary"
     tool_description = (
-        "Belirli bir dönem için satın alma özetini döndürür (tutar, tedarikçi, trend). "
+        "Satın alma siparişleri (purchase.order) için dönemlik özet döndürür. "
+        "Bu tool ŞU konular için kullanılır: 'alım', 'satın alma', 'tedarikçi', "
+        "'tedarikçiye ödeme', 'tedarikçilerden alım', 'malzeme alımı', 'hammadde alımı', "
+        "'alım tutarı', 'en çok alım yaptığımız tedarikçi', 'tedarikçi sıralaması'. "
+        "Not: 'tedarikçiye yapılan ödeme' ifadesi satın alma siparişi kapsamındadır, "
+        "fatura özetine değil bu tool'a yönlendirilir. "
         "period: 'today'=bugün, 'week'=bu hafta, 'month'=bu ay, 'quarter'=bu çeyrek, 'year'=bu yıl. "
-        "Türkçe eşlemeler: 'bugün'→today, 'bu hafta'→week, "
         "'bu ay'/'aylık'→month, 'bu çeyrek'→quarter, 'bu yıl'/'yıllık'→year. "
         "operation: 'total'=toplam tutar, 'ranking'=tedarikçi bazında sıralama, "
-        "'trend'=aylık kırılım. start_date/end_date özel aralık için."
+        "'trend'=aylık kırılım."
     )
     json_schema = {
         "type": "object",
