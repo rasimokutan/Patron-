@@ -16,3 +16,7 @@ from . import get_invoices_by_partner
 from . import get_sales_by_product
 from . import get_low_stock_alert
 from . import get_cashflow_summary
+from . import get_customer_balance
+from . import get_supplier_balance
+from . import get_overdue_invoices
+from . import get_production_pipeline

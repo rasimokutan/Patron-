@@ -24,6 +24,36 @@ bakışta görmek, bir sonraki seansın ilk adımını belirlemek.
 
 ## 📅 Seans Günlüğü
 
+### Seans 11 — 2026-04-24 (Hafta 2, Gün 11) — 4 yeni tool → toplam 15, Hafta 2 hedefi tamam
+
+**Yapılanlar:**
+- ✅ **4 yeni tool (data_service bypass, doğrudan ORM):**
+  - `get_customer_balance` → res.partner.credit üzerinden müşteri alacakları. 5 müşteri, toplam 29.356 TL alacak (Mağaza 4 en yüksek 8.680 TL).
+  - `get_supplier_balance` → res.partner.debit üzerinden tedarikçi borçları. Test DB'de şu an 0 bakiye (veri yok, tool doğru çalışıyor).
+  - `get_overdue_invoices` → account.move vade<today + payment_state in [not_paid, partial]. 5 fatura geç, en yaşlı 99 gün, toplam 9.016 TL kalan.
+  - `get_production_pipeline` → mrp.production state groupby + lazy=False. Test DB'de 5 emir hepsi 'done', 800 adet.
+- ✅ **Purchase tool düzeltmesi — retest 2/2 başarılı:**
+  - Description sertleştirildi: "tedarikçiye ödeme", "alım" gibi anahtarlar açıkça purchase kapsamında belirtildi; accounting_summary'nin sadece fatura/ciro için olduğu not edildi.
+  - Default operation `total`→`ranking` yapıldı (çoğu sorunun beklentisi bu).
+  - LLM retest: "Yılın en çok alım yaptığımız tedarikçilerini sırala" ✅ ve "Bu ay tedarikçilere ne kadar ödeme yapıldı?" ✅ — ikisi de doğru tool'u seçti.
+- ✅ Registry KNOWN_TOOLS 11 → **15**.
+- ✅ Upgrade temiz (6.5s registry yükleme, hata yok).
+
+**Notlar:**
+- **Hafta 2 DoD'den "15+ tool" kısmı tamamlandı.** v0.2 için kalan tek iş Chart.js görselleştirme ve UI hybrid toggle.
+- Yeni tool'lar data_service'i bypass ediyor — basit ORM okumalar için abstraction gereksiz. Karmaşık group by + chart_hint lazım olanlar data_service'ten gidiyor. İki yollu yaklaşım pragmatik.
+- `get_supplier_balance` 0 döndü çünkü test DB'sinde debit alanı sıfır. Bunu "bug" değil, "veri yok" olarak kabul etmek için tool message'ı uygun: "Bakiyesi pozitif tedarikçi bulunamadı."
+- Odoo 19 read_group lazy sorunu mrp için de var — proactive olarak `lazy=False` eklendi.
+- Commit'ler: `feat(tools): customer_balance + supplier_balance + overdue_invoices + production_pipeline`, `docs(tools): purchase description sertleştirildi + default ranking`
+
+**Sonraki Seansın İlk Adımı (Hafta 2, Gün 12 — v0.2 finali):**
+- **Chart.js** render: controller'da zaten _build_chart var; OWL'de Chart.js bağla ve chart_hint'e göre render et. v0.2 DoD'nin görselleştirme ayağı.
+- UI'da 3-state toggle: Fast / Auto / Agent (şu an sadece Fast/Agent var).
+- v0.2 tag'i ve HAFTA 2 DoD checklist'i güncelle.
+- Hafta 3 kickoff: PDF/Excel export planı (xlsxwriter/matplotlib kurulumu).
+
+---
+
 ### Seans 10 — 2026-04-24 (Hafta 2, Gün 10) — smoke matrix + hybrid + 3 yeni tool (11 toplam)
 
 **Yapılanlar:**

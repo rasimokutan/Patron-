@@ -29,6 +29,10 @@ class PatronToolRegistry(models.AbstractModel):
         "get_sales_by_product": "patron.tool.get_sales_by_product",
         "get_low_stock_alert": "patron.tool.get_low_stock_alert",
         "get_cashflow_summary": "patron.tool.get_cashflow_summary",
+        "get_customer_balance": "patron.tool.get_customer_balance",
+        "get_supplier_balance": "patron.tool.get_supplier_balance",
+        "get_overdue_invoices": "patron.tool.get_overdue_invoices",
+        "get_production_pipeline": "patron.tool.get_production_pipeline",
     }
 
     # -----------------------------------------------------------
