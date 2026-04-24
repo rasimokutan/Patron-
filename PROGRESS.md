@@ -24,6 +24,38 @@ bakışta görmek, bir sonraki seansın ilk adımını belirlemek.
 
 ## 📅 Seans Günlüğü
 
+### Seans 7 — 2026-04-24 (Hafta 1, Gün 7) — Tool iyileştirme + 2. tool + UI toggle + v0.1
+
+**Yapılanlar:**
+- ✅ `tools/get_sales_summary.py` — description'a Türkçe dönem eşlemeleri ('bu ay'→month, 'bu çeyrek'→quarter, 'bu yıl'→year vb.) eklendi
+- ✅ `tools/get_top_customers.py` — 2. tool: ranking operasyonuyla top_n müşteri ciro desc
+- ✅ `tools/tool_registry.py::KNOWN_TOOLS` — yeni tool tek satırla kayıtlandı
+- ✅ `static/src/js/patron_chat.js` — state.useAgent + onToggleAgent + rpc'ye use_agent pass-through
+- ✅ `static/src/xml/patron_chat.xml` — Agent Açık/Kapalı toggle butonu (btn-primary/btn-outline)
+- ✅ Modül upgrade temiz
+- ✅ **Canlı test (2 soru, agent path)**:
+  - Q1 "Bu ayın toplam satış tutarı?" → `get_sales_summary(period=month, operation=total)` ✅ (Gün 5'te 'today' seçmişti, description iyileştirmesi işe yaradı) → **40.000 TL, 2 sipariş, 11.3s**
+  - Q2 "Bu ay en çok satış yapan 3 müşteri?" → `get_top_customers(period=month, top_n=3)` → **Ankara Bayi 29K, Kütahya Bayi 11K, 23.7s**
+  - LLM 3 istendi ama 2 döndü → "2 müşteri" dedi, uydurmadı ✅ veri sadakati
+- ✅ Hafta 1 Definition of Done kontrolü: 5/6 ✅ (Ollama otomatik açılım prod doc'da)
+- ✅ **v0.1 tag atıldı ve push'landı**
+
+**Commit'ler:**
+- `feat(tools): get_top_customers + get_sales_summary description Türkçe dönem eşlemeleri`
+- `feat(ui): Agent Açık/Kapalı toggle — frontend use_agent flag'i`
+- tag `v0.1`
+
+**Sonraki Seansın İlk Adımı (Hafta 2, Gün 8):**
+1. `get_purchase_summary`, `get_stock_level`, `get_account_balance` — 3. 4. 5. tool
+2. Chart.js render'ı agent path için UI'da doğrula (Gün 7 UI gözle test edilmedi)
+3. LLM intent fallback: intent_service `unknown` dönerse use_agent otomatik açılsın (hibrit orchestrator)
+
+**Açık Sorular / Riskler:**
+- UI toggle kodu yazıldı ama tarayıcıdan gözle doğrulanmadı — Gün 8 başında test
+- qwen2.5:7b bazen Türkçe'de küçük bükümler yapıyor ("Bu ayda" yerine "Bu ay") — kabul edilebilir
+
+---
+
 ### Seans 6 — 2026-04-24 (Hafta 1, Gün 6) — Controller entegrasyonu + HTTP testi
 
 **Yapılanlar:**
@@ -213,12 +245,12 @@ bakışta görmek, bir sonraki seansın ilk adımını belirlemek.
 
 Rapor §10.1'den:
 
-- [ ] Ollama servisi, sistem yeniden başladığında otomatik açılır
-- [ ] Odoo'da "PATRON!" menüsü görünür (mevcut)
-- [ ] Chat widget'ı sağ alt köşede açılır (mevcut — ama rapor konumuyla uyumu Gün 5'te)
-- [ ] "Bu ayın satış özeti" sorusu tool-calling ile yanıtlanır
-- [ ] Her konuşma veritabanına kaydedilir (mevcut; conversation+message refactor Gün 2)
-- [ ] v0.1 git tag'i atılır
+- [ ] Ollama servisi, sistem yeniden başladığında otomatik açılır (Windows servisi, prod doc'da)
+- [x] Odoo'da "PATRON!" menüsü görünür
+- [x] Chat widget'ı açılır (client action)
+- [x] "Bu ayın satış özeti" sorusu tool-calling ile yanıtlanır (Gün 7 canlı: 40.000 TL, 11.3s)
+- [x] Her konuşma veritabanına kaydedilir (patron.conversation + patron.message)
+- [x] v0.1 git tag'i atılır
 
 ---
 
@@ -243,7 +275,7 @@ Rapor §10.1'den:
 ## 🏷️ Sürüm / Tag Takibi
 
 - `baseline-v19.0.1.3.1` — 2026-04-24, mevcut çalışan modülün ilk snapshot'ı
-- `v0.1` — planlanıyor (Hafta 1 sonu)
+- `v0.1` — 2026-04-24, Hafta 1 kapanış: agent ReAct loop + 2 tool + UI toggle
 - `v0.2` — planlanıyor (Hafta 2 sonu)
 - `v0.3` — planlanıyor (Hafta 3 sonu)
 - `v1.0` — planlanıyor (Hafta 4 sonu, teslim)

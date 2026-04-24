@@ -27,6 +27,7 @@ export class PatronChat extends Component {
             input: "",
             sessionToken: this._newSessionToken(),
             isSending: false,
+            useAgent: false,    // Gün 6: true ise /patron/ask agent (ReAct tool-calling) path'ini kullanır
             ollama: { ok: null, model: null, url: null },
             suggestions: [
                 _t("Bu ay en çok satış yapan 5 müşteri kim?"),
@@ -86,6 +87,12 @@ export class PatronChat extends Component {
         if (this.inputRef.el) this.inputRef.el.focus();
     }
 
+    onToggleAgent() {
+        this.state.useAgent = !this.state.useAgent;
+        const mode = this.state.useAgent ? _t("Agent (tool-calling)") : _t("Hızlı yol (anahtar kelime)");
+        this.notification.add(_t("Mod: %s").replace("%s", mode), { type: "info" });
+    }
+
     // =========================================================
     // MESAJ GÖNDERME
     // =========================================================
@@ -120,6 +127,7 @@ export class PatronChat extends Component {
             const result = await this.rpc("/patron/ask", {
                 question: question,
                 session_token: this.state.sessionToken,
+                use_agent: this.state.useAgent,
             });
 
             this._removeMessage(typingId);

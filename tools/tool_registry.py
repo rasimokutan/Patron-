@@ -19,6 +19,7 @@ class PatronToolRegistry(models.AbstractModel):
     # Yeni tool eklendikçe BURAYA satır eklenir. Tek kaynak.
     KNOWN_TOOLS = {
         "get_sales_summary": "patron.tool.get_sales_summary",
+        "get_top_customers": "patron.tool.get_top_customers",
     }
 
     # -----------------------------------------------------------

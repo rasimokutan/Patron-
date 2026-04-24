@@ -32,6 +32,14 @@
                     </t>
                 </div>
                 <div class="o_patron_header_actions">
+                    <button class="btn btn-sm"
+                            t-att-class="state.useAgent ? 'btn-primary' : 'btn-outline-secondary'"
+                            t-on-click="onToggleAgent"
+                            t-att-title="state.useAgent ? 'Agent açık: LLM tool-calling kullanılır' : 'Agent kapalı: anahtar kelime hızlı yolu'">
+                        <i class="fa fa-robot"/>
+                        <t t-if="state.useAgent">Agent: Açık</t>
+                        <t t-else="">Agent: Kapalı</t>
+                    </button>
                     <button class="btn btn-sm btn-secondary" t-on-click="onNewSession">
                         <i class="fa fa-plus-circle"/>
                         Yeni Sohbet

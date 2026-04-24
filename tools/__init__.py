@@ -6,3 +6,4 @@
 from . import base_tool
 from . import tool_registry
 from . import get_sales_summary
+from . import get_top_customers

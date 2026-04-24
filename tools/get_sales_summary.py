@@ -16,11 +16,15 @@ class GetSalesSummary(models.AbstractModel):
 
     tool_name = "get_sales_summary"
     tool_description = (
-        "Belirli bir dönem için satış özetini döndürür. "
-        "period parametresi ile hazır zaman aralığı (today/week/month/quarter/year) "
-        "veya start_date/end_date ile özel aralık seçilebilir. "
-        "operation = 'total' toplam ciroyu, 'trend' aylık trendi, 'ranking' müşteri "
-        "sıralamasını verir."
+        "Belirli bir dönem için satış özetini döndürür (ciro, sipariş sayısı, trend). "
+        "period parametresiyle hazır zaman aralığı seç: "
+        "'today'=bugün, 'week'=bu hafta, 'month'=bu ay, 'quarter'=bu çeyrek, 'year'=bu yıl. "
+        "Türkçe eşlemeler: 'bugün'→today, 'bu hafta'→week, "
+        "'bu ay'/'aylık'/'bu ayın'→month, 'bu çeyrek'/'üç aylık'→quarter, "
+        "'bu yıl'/'yıllık'/'bu senenin'→year. "
+        "Özel tarih aralığı istenirse start_date ve end_date (YYYY-MM-DD) kullan. "
+        "operation: 'total'=tek satır toplam ciro, 'trend'=aylık kırılım, "
+        "'ranking'=müşteri bazında sıralama."
     )
     json_schema = {
         "type": "object",
