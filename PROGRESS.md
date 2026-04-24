@@ -24,6 +24,34 @@ bakışta görmek, bir sonraki seansın ilk adımını belirlemek.
 
 ## 📅 Seans Günlüğü
 
+### Seans 9 — 2026-04-24 (Hafta 2, Gün 9) — 3 yeni tool daha (mrp + recent + invoices_by_partner)
+
+**Yapılanlar:**
+- ✅ `tools/get_mrp_summary.py` — Üretim emirleri özeti (total/ranking/detail). data_service `_fetch_mrp` hazırdı, tool adaptörü eklendi.
+- ✅ `tools/get_recent_orders.py` — Son N onaylı satış siparişi (dönemi year'a sabitliyor, partner_name filtresi opsiyonel).
+- ✅ `tools/get_invoices_by_partner.py` — Cari adı → `res.partner.ilike` → `entities.partner_id` → accounting detail. Partner bulunamazsa anlamlı mesaj.
+- ✅ `patron_data_service._fetch_accounting` — `entities.partner_id` filtresi eklendi (invoices_by_partner buna ihtiyaç duyuyordu).
+- ✅ `tool_registry.KNOWN_TOOLS` — 5'ten 8'e çıktı.
+- ✅ Modül upgrade temiz, hata yok. Registry 7.86s'de yüklendi.
+- ✅ **Direkt dispatch smoke (3/3 başarılı):**
+  - `get_mrp_summary(year, ranking, 5)` → Oversize 350, Polo 250, Basic 200 — 77 ms
+  - `get_recent_orders(limit=5)` → S00004 Ankara Bayi 29.000 TL — 31 ms
+  - `get_invoices_by_partner("a", 5)` → SFAT/2026/00043 Ankara Bayi 29.000 TL — 46 ms
+- ✅ **LLM end-to-end (qwen2.5:7b, 2 tur, 28s):** "Bu yıl en çok üretilen 3 ürün nedir?" → `get_mrp_summary(period=year, operation=ranking, limit=3)` → "Oversize T-Shirt 350, Polo Yaka 250, Basic 200, toplam 800 adet". Uydurma yok, sayılar veriye uyuyor.
+
+**Notlar:**
+- Tool sayısı 8. Hafta 2 hedefi 15+ — henüz yarısındayız, Gün 10–12 için 7 tool gerek.
+- Hybrid orchestrator (intent_service unknown → agent fallback) Gün 10'a ertelendi; önce smoke matrix'i genişletmek öncelikli.
+- `get_recent_orders` state filtresini `sale/done` ile kısıtlıyor (data_service'te gömülü); draft teklifleri göstermiyor. Gerekirse Hafta 3'te `state_in` entity'si ile esnetilir.
+- Commit'ler: `feat(tools): get_mrp_summary + get_recent_orders + get_invoices_by_partner`, `feat(data-service): accounting'e partner_id entity filtresi`
+
+**Sonraki Seansın İlk Adımı (Hafta 2, Gün 10):**
+- Smoke matrix: 8 tool × ~15 Türkçe soru → LLM tool seçim doğruluğu ve latency tablosu
+- Hybrid orchestrator: intent_service sonucu 'unknown' veya confidence<eşik → agent path
+- 2–3 yeni tool daha: `get_sales_by_product`, `get_cashflow_summary`, `get_low_stock_alert`
+
+---
+
 ### Seans 8 — 2026-04-24 (Hafta 2, Gün 8) — 3 yeni tool + base_tool DRY refactor
 
 **Yapılanlar:**

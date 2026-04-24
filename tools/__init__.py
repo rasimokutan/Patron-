@@ -10,3 +10,6 @@ from . import get_top_customers
 from . import get_purchase_summary
 from . import get_stock_levels
 from . import get_accounting_summary
+from . import get_mrp_summary
+from . import get_recent_orders
+from . import get_invoices_by_partner

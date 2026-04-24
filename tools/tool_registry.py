@@ -23,6 +23,9 @@ class PatronToolRegistry(models.AbstractModel):
         "get_purchase_summary": "patron.tool.get_purchase_summary",
         "get_stock_levels": "patron.tool.get_stock_levels",
         "get_accounting_summary": "patron.tool.get_accounting_summary",
+        "get_mrp_summary": "patron.tool.get_mrp_summary",
+        "get_recent_orders": "patron.tool.get_recent_orders",
+        "get_invoices_by_partner": "patron.tool.get_invoices_by_partner",
     }
 
     # -----------------------------------------------------------
