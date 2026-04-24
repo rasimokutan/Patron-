@@ -20,6 +20,9 @@ class PatronToolRegistry(models.AbstractModel):
     KNOWN_TOOLS = {
         "get_sales_summary": "patron.tool.get_sales_summary",
         "get_top_customers": "patron.tool.get_top_customers",
+        "get_purchase_summary": "patron.tool.get_purchase_summary",
+        "get_stock_levels": "patron.tool.get_stock_levels",
+        "get_accounting_summary": "patron.tool.get_accounting_summary",
     }
 
     # -----------------------------------------------------------

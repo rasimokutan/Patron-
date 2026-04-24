@@ -24,6 +24,42 @@ bakışta görmek, bir sonraki seansın ilk adımını belirlemek.
 
 ## 📅 Seans Günlüğü
 
+### Seans 8 — 2026-04-24 (Hafta 2, Gün 8) — 3 yeni tool + base_tool DRY refactor
+
+**Yapılanlar:**
+- ✅ `tools/base_tool.py` — `_resolve_period()` shared helper (period → start/end). Tekrar önlendi.
+- ✅ `get_sales_summary.py` + `get_top_customers.py` — dublikat period metotları kaldırıldı
+- ✅ `tools/get_purchase_summary.py` — 3. tool: purchase total/ranking/trend
+- ✅ `tools/get_stock_levels.py` — 4. tool: anlık stok ranking/detail (dönem yok)
+- ✅ `tools/get_accounting_summary.py` — 5. tool: onaylanmış fatura total/trend/comparison
+- ✅ Registry + `__init__` güncellemeleri (hep tek satır)
+- ✅ Upgrade temiz, 5 tool registry'de: **['get_accounting_summary', 'get_purchase_summary', 'get_sales_summary', 'get_stock_levels', 'get_top_customers']**
+- ✅ **Direct dispatch smoke test** (3 yeni tool):
+  - `get_purchase_summary(month, total)` → P00015, Ege Trim, 7200 TL (78ms)
+  - `get_stock_levels(ranking, 5)` → toplam 3305 birim, top Polo Düğmesi 1650 (46ms)
+  - `get_accounting_summary(year, total)` → 4 aylık kırılım, 86.961 TL (46ms)
+- ✅ **LLM end-to-end test**:
+  - "Stokta en çok bulunan 3 ürün?" → `get_stock_levels(mode=ranking, limit=3)` ✅ otomatik seçim → Polo 1650, Yaka 640, Dikiş 433, **19.4s**
+
+**Commit'ler:**
+- `refactor(tools): _resolve_period base_tool'a taşındı (DRY)`
+- `feat(tools): get_purchase_summary + get_stock_levels + get_accounting_summary`
+
+**Not — gözlem:**
+- purchase `operation=total` → data_service'de explicit branch yok, detail fallback'e düştü. Blocker değil, tool hâlâ anlamlı satır veriyor; Hafta 3'te isterse data_service'e total branch eklenebilir.
+- accounting 'tip' alanı boş geldi (move_type read_group çıktısında eksik) — data_service tarafında küçük bir düzeltme işi, bugün kapsam dışı.
+
+**Sonraki Seansın İlk Adımı (Gün 9):**
+1. `get_mrp_summary` (üretim) + `get_recent_orders` (son N satış siparişi detay) + `get_invoices_by_partner`
+2. Hibrit orchestrator: intent_service `unknown`/düşük güven → agent'a otomatik fallback
+3. Controller'da `use_agent` default'unu hybrid moduna çekme kararı
+
+**Açık Sorular / Riskler:**
+- 8-9 tool sonrası LLM'in yanlış tool seçme oranı — Hafta 2 ortasında küçük bir smoke matris çalıştırılacak
+- UI toggle hâlâ tarayıcıda gözle test edilmedi — Gün 10'da UI cilası turunda toplu test
+
+---
+
 ### Seans 7 — 2026-04-24 (Hafta 1, Gün 7) — Tool iyileştirme + 2. tool + UI toggle + v0.1
 
 **Yapılanlar:**
