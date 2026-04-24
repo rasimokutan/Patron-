@@ -33,6 +33,8 @@ class PatronToolRegistry(models.AbstractModel):
         "get_supplier_balance": "patron.tool.get_supplier_balance",
         "get_overdue_invoices": "patron.tool.get_overdue_invoices",
         "get_production_pipeline": "patron.tool.get_production_pipeline",
+        "export_to_excel": "patron.tool.export_to_excel",
+        "export_to_pdf": "patron.tool.export_to_pdf",
     }
 
     # -----------------------------------------------------------
