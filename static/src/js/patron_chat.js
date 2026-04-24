@@ -27,7 +27,11 @@ export class PatronChat extends Component {
             input: "",
             sessionToken: this._newSessionToken(),
             isSending: false,
-            useAgent: false,    // Gün 6: true ise /patron/ask agent (ReAct tool-calling) path'ini kullanır
+            // mode: "fast" | "auto" | "agent"
+            //   fast  → anahtar kelime hızlı yol (use_agent=false)
+            //   auto  → hybrid: chitchat fast, diğerleri agent (use_agent="auto")
+            //   agent → her soru ReAct tool-calling (use_agent=true)
+            mode: "auto",
             ollama: { ok: null, model: null, url: null },
             suggestions: [
                 _t("Bu ay en çok satış yapan 5 müşteri kim?"),
@@ -87,10 +91,15 @@ export class PatronChat extends Component {
         if (this.inputRef.el) this.inputRef.el.focus();
     }
 
-    onToggleAgent() {
-        this.state.useAgent = !this.state.useAgent;
-        const mode = this.state.useAgent ? _t("Agent (tool-calling)") : _t("Hızlı yol (anahtar kelime)");
-        this.notification.add(_t("Mod: %s").replace("%s", mode), { type: "info" });
+    onSetMode(mode) {
+        if (!["fast", "auto", "agent"].includes(mode)) return;
+        this.state.mode = mode;
+        const labels = {
+            fast: _t("Hızlı (anahtar kelime)"),
+            auto: _t("Otomatik (hibrit)"),
+            agent: _t("Agent (tool-calling)"),
+        };
+        this.notification.add(_t("Mod: %s").replace("%s", labels[mode]), { type: "info" });
     }
 
     // =========================================================
@@ -124,10 +133,14 @@ export class PatronChat extends Component {
         });
 
         try {
+            // mode → use_agent parametresi (controller'ın beklediği 3 form)
+            const useAgentParam =
+                this.state.mode === "agent" ? true :
+                this.state.mode === "auto"  ? "auto" : false;
             const result = await this.rpc("/patron/ask", {
                 question: question,
                 session_token: this.state.sessionToken,
-                use_agent: this.state.useAgent,
+                use_agent: useAgentParam,
             });
 
             this._removeMessage(typingId);

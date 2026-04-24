@@ -32,14 +32,26 @@
                     </t>
                 </div>
                 <div class="o_patron_header_actions">
-                    <button class="btn btn-sm"
-                            t-att-class="state.useAgent ? 'btn-primary' : 'btn-outline-secondary'"
-                            t-on-click="onToggleAgent"
-                            t-att-title="state.useAgent ? 'Agent açık: LLM tool-calling kullanılır' : 'Agent kapalı: anahtar kelime hızlı yolu'">
-                        <i class="fa fa-robot"/>
-                        <t t-if="state.useAgent">Agent: Açık</t>
-                        <t t-else="">Agent: Kapalı</t>
-                    </button>
+                    <div class="btn-group btn-group-sm o_patron_mode_group" role="group" aria-label="Mod">
+                        <button class="btn"
+                                t-att-class="state.mode === 'fast' ? 'btn-primary' : 'btn-outline-secondary'"
+                                t-on-click="() => this.onSetMode('fast')"
+                                title="Anahtar kelime hızlı yolu (en düşük gecikme)">
+                            <i class="fa fa-bolt"/> Hızlı
+                        </button>
+                        <button class="btn"
+                                t-att-class="state.mode === 'auto' ? 'btn-primary' : 'btn-outline-secondary'"
+                                t-on-click="() => this.onSetMode('auto')"
+                                title="Hibrit: chitchat hızlı, ERP soruları agent'a">
+                            <i class="fa fa-magic"/> Otomatik
+                        </button>
+                        <button class="btn"
+                                t-att-class="state.mode === 'agent' ? 'btn-primary' : 'btn-outline-secondary'"
+                                t-on-click="() => this.onSetMode('agent')"
+                                title="Her soru ReAct tool-calling ile yanıtlanır">
+                            <i class="fa fa-robot"/> Agent
+                        </button>
+                    </div>
                     <button class="btn btn-sm btn-secondary" t-on-click="onNewSession">
                         <i class="fa fa-plus-circle"/>
                         Yeni Sohbet
