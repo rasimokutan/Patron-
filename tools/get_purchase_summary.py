@@ -13,16 +13,18 @@ class GetPurchaseSummary(models.AbstractModel):
 
     tool_name = "get_purchase_summary"
     tool_description = (
-        "Satın alma siparişleri (purchase.order) için dönemlik özet döndürür. "
-        "Bu tool ŞU konular için kullanılır: 'alım', 'satın alma', 'tedarikçi', "
-        "'tedarikçiye ödeme', 'tedarikçilerden alım', 'malzeme alımı', 'hammadde alımı', "
-        "'alım tutarı', 'en çok alım yaptığımız tedarikçi', 'tedarikçi sıralaması'. "
-        "Not: 'tedarikçiye yapılan ödeme' ifadesi satın alma siparişi kapsamındadır, "
-        "fatura özetine değil bu tool'a yönlendirilir. "
+        "Satın alma siparişlerini (purchase.order) dönemlik özetler. "
+        "KULLANILACAK SORULAR — bu kalıplarda BU TOOL seçilir: "
+        "'alım yaptığımız tedarikçiler', 'satın alma toplamı', 'bu ay ne kadar alım yaptık', "
+        "'en çok alım yaptığımız tedarikçi', 'tedarikçilere yapılan ödeme', "
+        "'malzeme/hammadde alımı', 'alım siparişleri', 'yılın en çok alım yapılan firmaları'. "
+        "DİKKAT: 'tedarikçiye ödeme' veya 'alım' geçen her soru BU TOOL'a gelir; "
+        "accounting_summary DEĞİL. accounting_summary sadece 'fatura' veya 'ciro' "
+        "sorularında devreye girer. "
         "period: 'today'=bugün, 'week'=bu hafta, 'month'=bu ay, 'quarter'=bu çeyrek, 'year'=bu yıl. "
         "'bu ay'/'aylık'→month, 'bu çeyrek'→quarter, 'bu yıl'/'yıllık'→year. "
         "operation: 'total'=toplam tutar, 'ranking'=tedarikçi bazında sıralama, "
-        "'trend'=aylık kırılım."
+        "'trend'=aylık kırılım. Varsayılan operation='ranking'."
     )
     json_schema = {
         "type": "object",
@@ -48,7 +50,7 @@ class GetPurchaseSummary(models.AbstractModel):
     @api.model
     def run(self, period=None, start_date=None, end_date=None, operation=None, limit=None):
         start, end = self._resolve_period(period, start_date, end_date)
-        op = operation if operation in ("total", "ranking", "trend") else "total"
+        op = operation if operation in ("total", "ranking", "trend") else "ranking"
         row_limit = max(1, min(int(limit or 50), 500))
 
         intent = {
