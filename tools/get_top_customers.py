@@ -3,8 +3,6 @@
 # müşterileri ciro/sipariş sayısına göre sıralayıp döndürür. Alt katmanda
 # patron.data.service.fetch çağrısına "sales/ranking" niyetiyle köprü kurar.
 
-from datetime import date, timedelta
-
 from odoo import models, api
 
 
@@ -72,22 +70,4 @@ class GetTopCustomers(models.AbstractModel):
             "message": result.get("message"),
         }
 
-    @api.model
-    def _resolve_period(self, period, start_date, end_date):
-        today = date.today()
-        if period == "today":
-            return today.isoformat(), today.isoformat()
-        if period == "week":
-            monday = today - timedelta(days=today.weekday())
-            return monday.isoformat(), today.isoformat()
-        if period == "month":
-            return today.replace(day=1).isoformat(), today.isoformat()
-        if period == "quarter":
-            qm = ((today.month - 1) // 3) * 3 + 1
-            return today.replace(month=qm, day=1).isoformat(), today.isoformat()
-        if period == "year":
-            return today.replace(month=1, day=1).isoformat(), today.isoformat()
-        if start_date and end_date:
-            return start_date, end_date
-        # Varsayılan: bu ay
-        return today.replace(day=1).isoformat(), today.isoformat()
+    # period çözümlemesi patron.base.tool içinde ortaklaştırıldı.

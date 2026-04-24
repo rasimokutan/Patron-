@@ -6,6 +6,7 @@
 
 import logging
 import time
+from datetime import date, timedelta
 
 from odoo import models, api
 
@@ -80,3 +81,29 @@ class PatronBaseTool(models.AbstractModel):
     @api.model
     def run(self, **params):
         raise NotImplementedError("Tool '%s' run() metodu implement edilmemiş" % self.tool_name)
+
+    # -----------------------------------------------------------
+    # PAYLAŞIMLI YARDIMCI — period → (start_date, end_date)
+    # -----------------------------------------------------------
+    # Tool'ların çoğu dönem tabanlı çalışıyor. Tekrarı engellemek için burada
+    # merkezi olarak çözülür. period geçerli bir enum ise o aralık, aksi halde
+    # start_date/end_date verilmişse direkt onlar, hiçbiri yoksa "bu ay" fallback.
+    @api.model
+    def _resolve_period(self, period=None, start_date=None, end_date=None):
+        today = date.today()
+        if period == "today":
+            return today.isoformat(), today.isoformat()
+        if period == "week":
+            monday = today - timedelta(days=today.weekday())
+            return monday.isoformat(), today.isoformat()
+        if period == "month":
+            return today.replace(day=1).isoformat(), today.isoformat()
+        if period == "quarter":
+            qm = ((today.month - 1) // 3) * 3 + 1
+            return today.replace(month=qm, day=1).isoformat(), today.isoformat()
+        if period == "year":
+            return today.replace(month=1, day=1).isoformat(), today.isoformat()
+        if start_date and end_date:
+            return start_date, end_date
+        # Varsayılan: bu ay
+        return today.replace(day=1).isoformat(), today.isoformat()

@@ -4,8 +4,6 @@
 # sözlüğünü JSON Schema parametrelerinden inşa eder. LLM'in uydurma yapmaması
 # için rows/aggregate net alan adlarıyla döner.
 
-from datetime import date, timedelta
-
 from odoo import models, api
 
 
@@ -88,30 +86,4 @@ class GetSalesSummary(models.AbstractModel):
             "message": result.get("message"),
         }
 
-    # =========================================================
-    # YARDIMCI — period → (start, end)
-    # =========================================================
-    @api.model
-    def _resolve_period(self, period, start_date, end_date):
-        today = date.today()
-        if period == "today":
-            return today.isoformat(), today.isoformat()
-        if period == "week":
-            monday = today - timedelta(days=today.weekday())
-            return monday.isoformat(), today.isoformat()
-        if period == "month":
-            first = today.replace(day=1)
-            return first.isoformat(), today.isoformat()
-        if period == "quarter":
-            q_start_month = ((today.month - 1) // 3) * 3 + 1
-            first = today.replace(month=q_start_month, day=1)
-            return first.isoformat(), today.isoformat()
-        if period == "year":
-            first = today.replace(month=1, day=1)
-            return first.isoformat(), today.isoformat()
-
-        # Özel aralık — eksikse bu ayın 1'i ile bugün
-        if start_date and end_date:
-            return start_date, end_date
-        first = today.replace(day=1)
-        return first.isoformat(), today.isoformat()
+    # period çözümlemesi patron.base.tool içinde ortaklaştırıldı.
