@@ -569,6 +569,7 @@ class PatronDataService(models.AbstractModel):
                 groupby=["invoice_date:month", "move_type"],
                 orderby="invoice_date",
                 limit=limit,
+                lazy=False,
             )
             rows = [
                 {
