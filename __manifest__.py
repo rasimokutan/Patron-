@@ -5,7 +5,7 @@
 
 {
     "name": "PATRON! - Yönetici Karar Destek",
-    "version": "19.0.2.1.0",
+    "version": "19.0.3.0.0",
     "summary": "Türkçe, salt okunur, Ollama tabanlı yönetim sohbet asistanı",
     "description": """
 PATRON! Modülü
@@ -42,8 +42,10 @@ yerel Ollama LLM'i üzerinden soru-cevap üreten karar destek aracıdır.
         "security/patron_security.xml",
         "security/ir.model.access.csv",
         "data/patron_config_data.xml",
+        "data/patron_alert_data.xml",
         "views/patron_query_log_views.xml",
         "views/patron_conversation_views.xml",
+        "views/patron_alert_views.xml",
         "views/patron_chat_templates.xml",
         "views/patron_chat_action.xml",
         "views/patron_menu.xml",

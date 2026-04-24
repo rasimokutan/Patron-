@@ -24,6 +24,50 @@ bakışta görmek, bir sonraki seansın ilk adımını belirlemek.
 
 ## 📅 Seans Günlüğü
 
+### Seans 13 — 2026-04-24 (Hafta 3, Gün 13) — Export (XLSX + PDF) + Alert sistemi → v0.3
+
+**Yapılanlar:**
+- ✅ **Doğru venv tespiti:** Odoo `venv/` (Python 3.11) kullanıyor, `.venv/` (Python 3.13) test için. xlsxwriter 3.0.2 + reportlab 3.6.12 + pillow 9.4.0 zaten kuruluydu.
+- ✅ **Rapor servisi (`services/patron_report_service.py`):** AbstractModel `patron.report.service`. 3 metot:
+  - `build_xlsx(title, rows, columns=None, aggregate=None, meta=None)` → bytes (xlsxwriter)
+  - `build_pdf(title, rows, columns=None, aggregate=None, meta=None)` → bytes (reportlab, A4/landscape auto)
+  - `save_attachment(file_bytes, filename, mimetype)` → `{id, url, filename, mimetype, size}` (ir.attachment)
+  - Sütunlar `rows[0].keys()` ile infer edilir; Türkçe TR sayı biçimlendirme; agregat bloğu altta.
+- ✅ **Export tool'ları (meta-tool pattern):**
+  - `export_to_excel(source_tool, source_args, title)` → kaynak tool'u registry.dispatch ile çalıştır → XLSX üret → ir.attachment'a kaydet → download_url döndür.
+  - `export_to_pdf(source_tool, source_args, title)` → aynı davranış PDF için.
+  - Smoke test: `get_top_customers` → Excel 5858 byte, 5 müşteri ✅; `get_overdue_invoices` → PDF 3878 byte, 16 satır ✅.
+  - Registry'de KNOWN_TOOLS 15 → **17 tool**.
+- ✅ **Alert sistemi (`models/patron_alert.py`):**
+  - `patron.alert` — kural kaydı (name, rule_type: stock_low/overdue/revenue_drop, threshold, active, last_run, last_hit_count).
+  - `patron.alert.event` — tetiklenmiş olay kaydı (alert_id, triggered_at, summary, payload, acknowledged).
+  - `evaluate_all()` — tüm aktif kuralları değerlendirir, her hit için event oluşturur.
+  - Günlük cron (`ir_cron_patron_alert`, 1 gün interval, code state) → `model.evaluate_all()`.
+  - 3 varsayılan kural (noupdate=1): stock_low thr=10, overdue thr=7, revenue_drop thr=%20.
+  - View'lar: list/form + menüde Yönetici grubuna "Uyarı Kuralları" + tüm Patron'a "Uyarı Olayları".
+  - Smoke: evaluate_all() 16 event üretti (tümü vade geçen faturalar).
+- ✅ **Odoo 19 cron gotcha:** `ir.cron.numbercall` alanı Odoo 19'da kalkmış — XML'den kaldırıldı.
+- ✅ **Manifest bump:** `19.0.2.1.0` → **`19.0.3.0.0`**; yeni data/view dosyaları eklendi.
+
+**Notlar:**
+- Export tool'larının "meta-tool" tasarımı (başka tool'u invoke etmek) session state bulundurma derdini ortadan kaldırdı — LLM source_tool'u tek çağrıda söyleyebilir. Alternatif (son tool çıktısını session'da tutmak) daha karışıktı.
+- PDF üretiminde sütun sayısı >5 ise otomatik yatay sayfa. Türkçe karakterler Helvetica font'unda sorunsuz.
+- Alert cron'u şu an loglama yapıyor; ileri adım mail.message/Patron grubu bildirimi (Hafta 3 içinde v0.3.x).
+- Commit'ler: `feat(service): patron_report_service (xlsx + pdf)`, `feat(tools): export_to_excel + export_to_pdf`, `feat(alert): patron.alert + cron + 3 default kural`, `chore(release): v0.3`
+
+**Hafta 3 ilerleme:**
+- Export (XLSX + PDF) ✅
+- Alert modeli + cron ✅
+- Alert bildirim kanalı (mail/notification) — bekliyor
+- Uzun metin özetleme / insight üretimi — bekliyor
+
+**Sonraki Seansın İlk Adımı (Hafta 3, Gün 14):**
+- Alert olaylarını Patron grubuna `mail.message` ile bildirim (veya chat penceresinde "Dikkat çeken uyarılar" banner'ı).
+- Export tool'larını OWL chat'te download butonu olarak render — `download_url`'i indirilebilir şekilde sun.
+- Alert `rule_type` için 1-2 ek şablon: low_cash (banka bakiyesi), stuck_mo (MO 3+ gündür aynı aşamada).
+
+---
+
 ### Seans 12 — 2026-04-24 (Hafta 2, Gün 12) — Chart.js + 3-state UI mod seçici → v0.2 kapanış
 
 **Yapılanlar:**
@@ -426,6 +470,23 @@ Rapor §10.2'den + proje içi hedeflerden:
 
 ---
 
+## 🧭 Hafta 3 Checklist (Definition of Done)
+
+Rapor §10.3'ten + proje içi hedeflerden:
+
+- [x] XLSX export tool'u (`export_to_excel`) — kaynak tool sonucunu ir.attachment'a kaydeder + indirme linki
+- [x] PDF export tool'u (`export_to_pdf`) — aynı davranış PDF için, yatay/dikey otomatik
+- [x] Generic rapor servisi (`patron.report.service`) — xlsxwriter + reportlab arkasında tek arayüz
+- [x] `patron.alert` modeli: rule_type (stock_low, overdue, revenue_drop), threshold, evaluate_all()
+- [x] `patron.alert.event` modeli + kayıt akışı
+- [x] Günlük değerlendirme cron'u (`ir_cron_patron_alert`)
+- [x] 3 varsayılan kural (noupdate=1): stok 10, vade 7 gün, ciro düşüşü %20
+- [x] Yönetici menüsünde "Uyarı Kuralları" + tüm Patron'a "Uyarı Olayları"
+- [x] v0.3 git tag'i atılır
+- [ ] Alert → bildirim kanalı (mail.message / sohbet banner'ı) — v0.3.x için bekliyor
+
+---
+
 ## 📐 Mimari Kararlar (alındığı gibi buraya yazılır)
 
 ### K1 — 2026-04-24: İkili yol mimarisi
@@ -449,5 +510,5 @@ Rapor §10.2'den + proje içi hedeflerden:
 - `baseline-v19.0.1.3.1` — 2026-04-24, mevcut çalışan modülün ilk snapshot'ı
 - `v0.1` — 2026-04-24, Hafta 1 kapanış: agent ReAct loop + 2 tool + UI toggle
 - `v0.2` — 2026-04-24, Hafta 2 kapanış: 15 tool + Chart.js + hybrid orchestrator + 3-state UI
-- `v0.3` — planlanıyor (Hafta 3 sonu)
+- `v0.3` — 2026-04-24, Hafta 3 kapanış: 17 tool + XLSX/PDF export + alert sistemi (3 kural + cron)
 - `v1.0` — planlanıyor (Hafta 4 sonu, teslim)
