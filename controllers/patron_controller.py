@@ -86,8 +86,12 @@ class PatronController(http.Controller):
         methods=["POST"],
         csrf=False,
     )
-    def ask(self, question=None, session_token=None, **kwargs):
-        """Kullanıcı sorusunu alır, niyet → veri → LLM zincirini koşturur, yanıt üretir."""
+    def ask(self, question=None, session_token=None, use_agent=False, conversation_id=None, **kwargs):
+        """Kullanıcı sorusunu alır, niyet → veri → LLM zincirini koşturur, yanıt üretir.
+
+        `use_agent=True` ise yeni patron.agent (ReAct tool-calling) yolu çalışır;
+        varsayılan False, eski fast path (keyword intent + data_service + llm_service).
+        """
         try:
             self._require_patron()
         except AccessError as ae:
@@ -102,6 +106,10 @@ class PatronController(http.Controller):
 
         session_token = (session_token or str(uuid.uuid4()))[:64]
         started = time.time()
+
+        # ---- AGENT PATH ----
+        if use_agent:
+            return self._ask_via_agent(question, session_token, conversation_id, started)
 
         env = request.env
         intent_service = env["patron.intent.service"]
@@ -392,6 +400,82 @@ class PatronController(http.Controller):
         except Exception as exc:
             _logger.exception("PATRON! healthcheck hatası")
             return self._err(_("Sağlık kontrolü başarısız: %s") % str(exc))
+
+    # =========================================================
+    # AGENT PATH — patron.agent (ReAct tool-calling) adaptörü
+    # =========================================================
+    def _ask_via_agent(self, question, session_token, conversation_id, started):
+        """patron.agent.chat() çağırır, cevabı frontend zarfına uyarlar.
+
+        Agent konuşma+mesaj kaydını kendi yapar (patron.conversation + patron.message).
+        Burada chart/table için son tool_result'ı yakalar, eski envelope'a çevirir.
+        """
+        env = request.env
+        Msg = env["patron.message"]
+
+        # Aynı session_token için varsa konuşmayı tekrar kullan
+        if not conversation_id and session_token:
+            conv = env["patron.conversation"].search(
+                [("user_id", "=", env.user.id), ("session_token", "=", session_token)],
+                limit=1,
+            )
+            if conv:
+                conversation_id = conv.id
+            else:
+                # Yeni konuşma: agent create ederken session_token'ı bağla
+                new_conv = env["patron.conversation"].create({
+                    "name": question[:57],
+                    "user_id": env.user.id,
+                    "session_token": session_token,
+                })
+                conversation_id = new_conv.id
+
+        try:
+            result = env["patron.agent"].chat(
+                question,
+                conversation_id=conversation_id,
+            )
+        except AccessError as ae:
+            return self._err(str(ae), code="forbidden")
+        except Exception as exc:
+            _logger.exception("PATRON! agent hatası")
+            return self._err(_("Agent hatası: %s") % str(exc))
+
+        if result.get("status") != "success":
+            return self._err(result.get("error") or _("Agent yanıtı üretilemedi."))
+
+        # Son başarılı tool mesajından rows/chart_hint çek (grafik + tablo için)
+        chart = None
+        table = {"columns": [], "rows": []}
+        conv_id = result.get("conversation_id")
+        if conv_id:
+            last_tool_msg = Msg.search(
+                [("conversation_id", "=", conv_id), ("role", "=", "tool"),
+                 ("status", "=", "success")],
+                order="sequence desc", limit=1,
+            )
+            if last_tool_msg:
+                tool_data = (last_tool_msg.tool_result or {}).get("data") or {}
+                # data_service ile uyumlu mini shim: rows+chart_hint var
+                shim = {
+                    "rows": tool_data.get("rows") or [],
+                    "chart_hint": tool_data.get("chart_hint") or "none",
+                }
+                chart = self._build_chart(shim, shim["chart_hint"])
+                table = self._build_table(shim)
+
+        return self._ok({
+            "session_token": session_token,
+            "conversation_id": conv_id,
+            "text": result.get("text") or "",
+            "chart": chart,
+            "table": table,
+            "tool_calls": result.get("tool_calls") or [],
+            "turns": result.get("turns"),
+            "model": result.get("model"),
+            "duration_ms": result.get("total_latency_ms") or int((time.time() - started) * 1000),
+            "via": "agent",
+        })
 
     # =========================================================
     # GRAFİK / TABLO OLUŞTURUCULARI (sunucu tarafı normalize)

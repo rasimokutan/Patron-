@@ -24,6 +24,40 @@ bakışta görmek, bir sonraki seansın ilk adımını belirlemek.
 
 ## 📅 Seans Günlüğü
 
+### Seans 6 — 2026-04-24 (Hafta 1, Gün 6) — Controller entegrasyonu + HTTP testi
+
+**Yapılanlar:**
+- ✅ `controllers/patron_controller.py` — `/patron/ask` endpoint'ine `use_agent=True` ve `conversation_id` parametreleri eklendi; eski fast path korundu (default davranış)
+- ✅ `_ask_via_agent()` adaptörü: session_token → conversation lookup/create, `patron.agent.chat()` çağrısı, son tool mesajından `rows`+`chart_hint` çıkarıp mevcut `_build_chart/_build_table` ile uyumlu yanıt zarfı
+- ✅ Modül upgrade temiz
+- ✅ Odoo HTTP modda başlatıldı (port 8069, `--http-port` — Odoo 19'da `--xmlrpc-port` yok)
+- ✅ Admin login bulundu: `rasim@tez.com` / `admin` (password reset edildi, res.users.password alanı)
+- ✅ **Uçtan uca HTTP testi**: login → `/patron/ask {question, use_agent:True, session_token}`
+  - ok=true, via="agent", 2 tur, qwen2.5:7b, **18.2s**
+  - tool_calls audit: `[{name:get_sales_summary, args:{period:today, operation:total}, status:success, 139ms}]`
+  - Text: "Bu ayın toplam satış miktarı 0 TL'dir..."
+  - Table: 3 sütun (metrik/deger/adet), 1 satır
+  - Chart: None (total için chart_hint=none — doğru)
+  - conv_id=9 DB'de persist
+
+**Commit'ler:**
+- `feat(controller): /patron/ask use_agent=True ile agent path'ini sunar`
+
+**Not — performans:**
+- 1. çağrı (Gün 5) 25.9s, 2. çağrı (Gün 6) 18.2s. Model warmup etkisi net. Cold-start trade-off tezde not düşülecek.
+
+**Sonraki Seansın İlk Adımı (Gün 7):**
+1. UI testi: Odoo başlat, "PATRON! > Sohbet" aç, "Bu ayın satışı" sor (fast path) — sonra agent toggle ekleyip (frontend `use_agent`) agent path'i UI'dan dene
+2. Tool description iyileştirme: "bu ay"/"bu hafta"/"geçen ay" gibi Türkçe ifadeleri period'a eşleyen örnekler ekle → LLM'in `today`/`month` karıştırmasını azalt
+3. 2. tool ekle: `get_top_customers` (ranking operasyonunu ayrı tool olarak) — registry pattern'ini doğrula
+4. Hafta 1 Definition of Done kontrolü + v0.1 tag
+
+**Açık Sorular / Riskler:**
+- Frontend JS'ye `use_agent` toggle eklemek gerekiyor — OWL komponenti inceleyeceğim Gün 7
+- admin login'i `rasim@tez.com` olduğu not edildi; production'da bu değişir
+
+---
+
 ### Seans 5 — 2026-04-24 (Hafta 1, Gün 5) — Agent orchestrator (ReAct loop)
 
 **Yapılanlar:**
