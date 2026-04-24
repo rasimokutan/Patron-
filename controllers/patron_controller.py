@@ -89,8 +89,11 @@ class PatronController(http.Controller):
     def ask(self, question=None, session_token=None, use_agent=False, conversation_id=None, **kwargs):
         """Kullanıcı sorusunu alır, niyet → veri → LLM zincirini koşturur, yanıt üretir.
 
-        `use_agent=True` ise yeni patron.agent (ReAct tool-calling) yolu çalışır;
-        varsayılan False, eski fast path (keyword intent + data_service + llm_service).
+        use_agent modları:
+          - True: Her soru patron.agent (ReAct tool-calling) üzerinden yanıtlanır.
+          - False (varsayılan): Eski fast path (keyword intent + data_service + llm_service).
+          - "auto": Hybrid. Ön intent'e bakılır; chitchat fast path'te kalır (hızlı sohbet),
+            diğer her şey agent'a yönlendirilir (daha hassas tool-calling).
         """
         try:
             self._require_patron()
@@ -108,8 +111,22 @@ class PatronController(http.Controller):
         started = time.time()
 
         # ---- AGENT PATH ----
-        if use_agent:
+        if use_agent is True or use_agent == "true" or use_agent == "1":
             return self._ask_via_agent(question, session_token, conversation_id, started)
+
+        # ---- HYBRID: chitchat hariç her şey agent'a ----
+        if use_agent == "auto" or use_agent == "hybrid":
+            try:
+                history_h = self._recent_history(session_token, limit=6)
+                pre_intent = request.env["patron.intent.service"].detect(
+                    question, history=history_h
+                )
+                domain = (pre_intent.get("domain") or "unknown").lower()
+            except Exception:
+                domain = "unknown"
+            if domain != "chitchat":
+                return self._ask_via_agent(question, session_token, conversation_id, started)
+            # chitchat → aşağıdaki fast path'e düşer
 
         env = request.env
         intent_service = env["patron.intent.service"]
