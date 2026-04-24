@@ -580,4 +580,40 @@ Rapor §10.3'ten + proje içi hedeflerden:
 - `v0.3` — 2026-04-24, Hafta 3 kapanış: 17 tool + XLSX/PDF export + alert sistemi (3 kural + cron)
 - `v0.3.1` — 2026-04-24, alert banner + export download butonu (UI entegrasyonu)
 - `v0.3.2` — 2026-04-25, 13 unit test (registry + export + alerts), tüm testler yeşil
+- `v0.3.3` — 2026-04-24, Hafta 4 başlangıç: tez-kalitesinde README + 5 senaryo şablonu (project_docs/scenarios/) + UI polish (Ollama offline → send disable + "Tekrar Dene" butonu)
 - `v1.0` — planlanıyor (Hafta 4 sonu, teslim)
+
+---
+
+## 🗓️ Seans 16 — 2026-04-24 (Gün 16, Hafta 4 Başlangıç)
+
+**Odak:** Tez dokümantasyonu + senaryo şablonları + UI son-mil cilası.
+
+### Yapılanlar
+- `README.md` sıfırdan tez-kalitesinde yeniden yazıldı: badges, içindekiler, mimari ASCII, kurulum, roller, 4 diyalog örneği, 17 tool kataloğu, alert ve export sistem özeti, test tablosu (13 yeşil), geliştirme rehberi, tez bağlamı.
+- `project_docs/scenarios/` klasörü oluşturuldu:
+  - `README.md` — 5 senaryonun indeks ve doldurma rehberi
+  - `01_satis_ozeti.md` — aylık satış özeti (`get_sales_summary`)
+  - `02_top_urunler_grafik.md` — top ürün + `generate_chart`
+  - `03_excel_export.md` — meta-tool export akışı
+  - `04_stok_uyarisi.md` — proaktif alert banner testi
+  - `05_nakit_akisi.md` — nakit akışı tahmini
+  - Her şablon: kullanıcı sorusu, beklenen tool çağrısı, tool çıktısı şeması, beklenen LLM cevabı, UI kontrol listesi, ekran görüntüsü placeholder'ı, tez vurgusu
+- UI cilası:
+  - Ollama offline iken `textarea` + send butonu disable; placeholder bilgilendirme metniyle değişir
+  - Header'da "Ollama bağlantısı yok" yanına "Tekrar Dene" butonu (`onRetryOllama`)
+  - `_healthcheck` `state.ollama` için null/false ayrımını netleştirir; retry başarılı olursa notification
+  - `.o_patron_retry` stili SCSS'e eklendi
+- `__manifest__.py` → `19.0.3.3.0`
+
+### Kabul Kriterleri
+- [x] README'yi tez danışmanı okuyup anlayabilir durumda
+- [x] 5 senaryo şablonu tutarlı format (Kullanıcı Sorusu / Tool / Çıktı / UI / Ekran / Tez vurgusu)
+- [x] 0 uyarı → banner görünmüyor (`t-if="items.length"`)
+- [x] Ollama offline → send disable + retry butonu görünüyor
+- [x] Retry başarılı olduğunda disable kalkıyor
+
+### Bir Sonraki Seans
+- Tüm testleri tekrar çalıştır (regresyon kontrolü)
+- v0.3.3 commit + tag + push
+- Hafta 4 kalan işler: tez §11 ekran görüntüleri (senaryolar canlı çekim), §12 değerlendirme tabloları, v1.0 teslim paketi

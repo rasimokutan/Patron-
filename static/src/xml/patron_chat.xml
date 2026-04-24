@@ -25,6 +25,11 @@
                     <t t-elif="state.ollama.ok === false">
                         <span class="o_patron_status_dot o_red"/>
                         <span class="o_patron_status_text">Ollama bağlantısı yok</span>
+                        <button class="btn btn-sm btn-outline-danger o_patron_retry"
+                                t-on-click="() => this.onRetryOllama()"
+                                title="Ollama sunucusuna yeniden bağlan">
+                            <i class="fa fa-refresh"/> Tekrar Dene
+                        </button>
                     </t>
                     <t t-else="">
                         <span class="o_patron_status_dot o_gray"/>
@@ -215,14 +220,16 @@
             <div class="o_patron_input_bar">
                 <textarea t-ref="input"
                           class="o_patron_input"
-                          placeholder="Sorunuzu yazın… (Enter: gönder, Shift+Enter: yeni satır)"
-                          t-att-disabled="state.isSending"
+                          t-att-placeholder="state.ollama.ok === false
+                              ? 'Ollama bağlantısı yok — başlıktaki Tekrar Dene butonunu kullanın.'
+                              : 'Sorunuzu yazın… (Enter: gönder, Shift+Enter: yeni satır)'"
+                          t-att-disabled="state.isSending or state.ollama.ok === false"
                           t-on-input="onInput"
                           t-on-keydown="onKeyDown"
                           t-att-value="state.input"/>
                 <button class="o_patron_send btn btn-primary"
                         t-on-click="sendMessage"
-                        t-att-disabled="state.isSending or !state.input.trim()">
+                        t-att-disabled="state.isSending or !state.input.trim() or state.ollama.ok === false">
                     <t t-if="state.isSending">
                         <i class="fa fa-spinner fa-spin"/>
                     </t>

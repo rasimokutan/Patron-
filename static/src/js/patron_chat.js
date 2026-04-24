@@ -303,11 +303,11 @@ export class PatronChat extends Component {
     async _healthcheck() {
         try {
             const result = await this.rpc("/patron/healthcheck", {});
-            if (result && result.ok) {
+            if (result) {
                 this.state.ollama = {
-                    ok: result.ok,
-                    model: result.model,
-                    url: result.url,
+                    ok: !!result.ok,
+                    model: result.model || null,
+                    url: result.url || null,
                 };
                 if (result.ok === false) {
                     this.notification.add(
@@ -315,9 +315,19 @@ export class PatronChat extends Component {
                         { type: "warning" }
                     );
                 }
+            } else {
+                this.state.ollama = { ok: false, model: null, url: null };
             }
         } catch (e) {
             this.state.ollama = { ok: false, model: null, url: null };
+        }
+    }
+
+    async onRetryOllama() {
+        this.state.ollama = { ok: null, model: null, url: null };
+        await this._healthcheck();
+        if (this.state.ollama.ok) {
+            this.notification.add(_t("Ollama bağlantısı kuruldu."), { type: "success" });
         }
     }
 

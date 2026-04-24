@@ -64,6 +64,21 @@ $patron-accent:        #25d366;
                 &.o_red   { background: #f87171; }
                 &.o_gray  { background: #9ca3af; }
             }
+
+            .o_patron_retry {
+                margin-left: 8px;
+                padding: 2px 8px;
+                color: #fff;
+                border-color: rgba(255, 255, 255, 0.6);
+                background: rgba(0, 0, 0, 0.15);
+
+                &:hover {
+                    background: rgba(255, 255, 255, 0.2);
+                    color: #fff;
+                }
+
+                i { margin-right: 4px; }
+            }
         }
 
         .o_patron_header_actions .btn {
