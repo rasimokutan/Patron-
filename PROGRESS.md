@@ -24,6 +24,33 @@ bakışta görmek, bir sonraki seansın ilk adımını belirlemek.
 
 ## 📅 Seans Günlüğü
 
+### Seans 14 — 2026-04-24 (Hafta 3, Gün 14) — Alert banner + Download butonu → v0.3.1
+
+**Yapılanlar:**
+- ✅ **`/patron/alerts` endpoint'i:** `only_unacknowledged`, `limit` parametreli; `patron.alert.event` kayıtlarından id, alert_name, rule_type, triggered_at, summary, acknowledged döner. Patron grubu kontrolü korunuyor.
+- ✅ **`/patron/alerts/acknowledge` endpoint'i:** event_ids listesi alır, `acknowledged=True` yapar.
+- ✅ **Agent path'te download çıkarımı:** `_ask_via_agent` son başarılı tool mesajının `tool_result.data`'sında `download_url` + `filename` varsa response'a `download: {url, filename, size_bytes, source_tool}` ekliyor. Fast path'te default `null` (frontend korumalı).
+- ✅ **OWL: Uyarı banner'ı** — `onWillStart`'ta `_loadAlerts()`, state.alerts.items[] ve dismissed flag. `patron_chat.xml`'de header altında kırmızı-turuncu gradient banner (5 satır gösterir, geri kalanını "… ve N uyarı daha" şeklinde). Her satırda Onayla butonu (✓), toplu "Hepsini Onayla" (✓✓) ve geçici "Gizle" (×).
+- ✅ **OWL: İndirme butonu** — mesaj baloncuğunda `msg.download.url` varsa `<a btn-success>` render, `download` attribute + target=_blank. Dosya adı + boyut (KB/MB) gösterilir.
+- ✅ **SCSS:** `.o_patron_alert_banner` (gradient + badge + list), `.o_patron_download` (yeşil button).
+- ✅ **Uçtan uca test:**
+  - Agent: "Bu yılın en çok satış yapan müşterilerini excel olarak indirir misin?" → LLM `export_to_excel` seçti, `/web/content/952?download=true`, `Yilin_En_Cok_Satis_Yapan_Musterileri.xlsx` döndü ✅
+  - Alert feed: 16 unacknowledged event ✅
+- ✅ **Manifest bump:** `19.0.3.0.0` → **`19.0.3.1.0`**
+
+**Notlar:**
+- Banner "dismissed" state bellekte — sayfa yenilenirse geri gelir. Kalıcı gizleme istenirse `acknowledged=True` uygun.
+- Download button `download` attribute'u tarayıcı desteğine bağlı; bazı tarayıcılar `target=_blank` ile ID'yi yeni sekmede açar, manuel indirme de yapılabilir.
+- Export sonrası LLM yanıt metninde zaten link var (agent kendiliğinden ekliyor). Buton ikinci bir görünür CTA — kullanıcı deneyimi için güçlü.
+- Commit'ler: `feat(controller): /patron/alerts + acknowledge endpointleri + download extraction`, `feat(ui): alert banner + export download butonu`, `chore(release): v0.3.1`
+
+**Sonraki Seansın İlk Adımı (Hafta 3, Gün 15 — Hafta 4 kapısı):**
+- Hafta 4 kickoff: **test suite** (unit + integration). Odoo unit test iskeleti `tests/test_tools.py`, `tests/test_alerts.py`, `tests/test_export.py`.
+- **UI cilası:** loading state'leri, empty state, hata mesaj tutarlılığı; SCSS dark-mode uyumu.
+- **Tez dokümantasyonu** yönü: rapor §11 "Uygulama örnekleri" için 4-5 canlı senaryo ekran görüntüsü + transkript.
+
+---
+
 ### Seans 13 — 2026-04-24 (Hafta 3, Gün 13) — Export (XLSX + PDF) + Alert sistemi → v0.3
 
 **Yapılanlar:**
@@ -483,7 +510,8 @@ Rapor §10.3'ten + proje içi hedeflerden:
 - [x] 3 varsayılan kural (noupdate=1): stok 10, vade 7 gün, ciro düşüşü %20
 - [x] Yönetici menüsünde "Uyarı Kuralları" + tüm Patron'a "Uyarı Olayları"
 - [x] v0.3 git tag'i atılır
-- [ ] Alert → bildirim kanalı (mail.message / sohbet banner'ı) — v0.3.x için bekliyor
+- [x] Alert → sohbet banner'ı (/patron/alerts + acknowledge endpoint + OWL banner)
+- [x] Export download butonu (agent response → UI baloncukta yeşil indirme butonu)
 
 ---
 
