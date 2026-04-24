@@ -24,6 +24,45 @@ bakışta görmek, bir sonraki seansın ilk adımını belirlemek.
 
 ## 📅 Seans Günlüğü
 
+### Seans 15 — 2026-04-25 (Hafta 4, Gün 15) — Test suite iskeleti → v0.3.2
+
+**Yapılanlar:**
+- ✅ **`tests/` klasörü** + `__init__.py` (3 test modülü import ediyor).
+- ✅ **`test_tool_registry.py` (4 test):**
+  - `test_known_tools_resolve` — KNOWN_TOOLS'daki 17 model env'de çözülüyor mu
+  - `test_get_all_schemas_shape` — her schema Ollama function sözleşmesine uygun
+  - `test_dispatch_unknown_tool` — bilinmeyen ad error döndürür, exception atmaz
+  - `test_dispatch_sales_summary_runs` — uçtan uca data contract (period/rows/aggregate) doğrulaması
+- ✅ **`test_export_tools.py` (4 test):**
+  - `test_export_excel_produces_attachment` — xlsx bytes >100, mimetype doğru, ir.attachment mevcut
+  - `test_export_pdf_produces_attachment` — pdf aynı kontroller
+  - `test_export_invalid_source_tool` — hata yolu data.error'da
+  - `test_export_cannot_target_itself` — export_to_excel kendini source olarak alamaz
+- ✅ **`test_alerts.py` (5 test):**
+  - `test_default_rules_installed` — 3 varsayılan kural (stock_low/overdue/revenue_drop) kurulu
+  - `test_cron_is_registered` — `patron.ir_cron_patron_alert` günde 1 interval
+  - `test_evaluate_all_returns_int` — last_run her aktif kural için set ediliyor
+  - `test_acknowledge_flow` — event create → acknowledged=False → True
+  - `test_stock_low_rule_with_impossible_threshold` — threshold=0 hit boş döner
+- ✅ **Tüm testler yeşil:** `0 failed, 0 error(s) of 13 tests` — 0.31s, 140 query.
+  - (init-only 6 test + post-install 13 test = 19 test toplam, 0 fail.)
+- ✅ **Test-tag filtreleme:** `@tagged("post_install", "-at_install", "patron")` ile `--test-tags patron` çağrısı çalışıyor.
+- ✅ **Manifest bump:** `19.0.3.1.0` → **`19.0.3.2.0`**
+
+**Notlar:**
+- Odoo 19'da `__manifest__.py`'a `"test_depends"` veya benzeri eklenmesi gerekmedi — tests/ klasörü + `--test-enable` otomatik keşfediyor.
+- LLM bağımlı testler (agent.chat) burada **yok** çünkü ortam dışına çıkmamak için tasarım kararı — bunlar smoke script (`_smoke_*.py`) ile elle koşturulur, tez rapor ekine konur.
+- `test_export_invalid_source_tool`: execute() {"error": ...} dict'i için status="success" döndürüyor — bu davranış test sözleşmesi olarak kodlandı (refactor yaparsak fail eder, iyi şeytan yakalar).
+- Commit: `test: patron modulu icin 13 unit test (registry + export + alerts)`
+- Git tag: `v0.3.2`
+
+**Sonraki Seansın İlk Adımı (Hafta 4, Gün 16 — v1.0 yolu):**
+- **UI cilası:** empty states (boş konuşma listesi, 0 uyarı), loading spinner tutarlılığı, error baloncuğu rengi/ikonları, SCSS dark-mode değişkenleri.
+- **Tez dokümantasyonu:** rapor §11'e canlı senaryolar — "Bu ay satış özeti", "Vadesi geçen müşteriler excel", "Stok altı 500 uyarı" — ekran görüntüleri + transkriptleri klasör altında `project_docs/screenshots/`.
+- **README.md** genişletme: kurulum, kullanıcı rolleri, örnek diyaloglar, ekran görüntüsü başlıkları.
+
+---
+
 ### Seans 14 — 2026-04-24 (Hafta 3, Gün 14) — Alert banner + Download butonu → v0.3.1
 
 **Yapılanlar:**
@@ -539,4 +578,6 @@ Rapor §10.3'ten + proje içi hedeflerden:
 - `v0.1` — 2026-04-24, Hafta 1 kapanış: agent ReAct loop + 2 tool + UI toggle
 - `v0.2` — 2026-04-24, Hafta 2 kapanış: 15 tool + Chart.js + hybrid orchestrator + 3-state UI
 - `v0.3` — 2026-04-24, Hafta 3 kapanış: 17 tool + XLSX/PDF export + alert sistemi (3 kural + cron)
+- `v0.3.1` — 2026-04-24, alert banner + export download butonu (UI entegrasyonu)
+- `v0.3.2` — 2026-04-25, 13 unit test (registry + export + alerts), tüm testler yeşil
 - `v1.0` — planlanıyor (Hafta 4 sonu, teslim)
