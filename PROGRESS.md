@@ -24,6 +24,39 @@ bakışta görmek, bir sonraki seansın ilk adımını belirlemek.
 
 ## 📅 Seans Günlüğü
 
+### Seans 12 — 2026-04-24 (Hafta 2, Gün 12) — Chart.js + 3-state UI mod seçici → v0.2 kapanış
+
+**Yapılanlar:**
+- ✅ **Chart.js kütüphanesi eklendi:** `__manifest__.py` `static/lib/chart.min.js`'e referans veriyordu ama dosya eksikti; Chart.js v4.4.1 UMD build (205125 byte) jsdelivr'den indirildi. Grafik render artık tarayıcıda sessizce düşmüyor.
+- ✅ **Controller `_build_chart()` doğrulaması:** smoke test ile ranking verisi üzerinden çağrıldı — bar chart `type=bar`, labels `[Polo, Yaka, Dikiş]`, datasets doğru şekillendi.
+- ✅ **UI 3-state mod seçici (Fast / Otomatik / Agent):**
+  - `patron_chat.js`: eski `useAgent: false` boolean toggle yerine `mode: "auto"` (3 değer); `onSetMode()` ile mod değişimi ve Türkçe notification.
+  - RPC'de mod→parametre çevirisi: `agent` → `true`, `auto` → `"auto"` (hybrid), `fast` → `false`. Controller tarafında zaten hybrid dalı var.
+  - `patron_chat.xml`: tek buton yerine `btn-group` — 3 buton (`fa-bolt` Hızlı, `fa-magic` Otomatik, `fa-robot` Agent). Aktif mod `btn-primary`, diğerleri `btn-outline-secondary`.
+- ✅ **Manifest bump:** `19.0.2.0.0` → **`19.0.2.1.0`** (Hafta 2 feature tamamı + UI).
+- ✅ **PROGRESS.md** — bu seans + Hafta 2 Checklist + v0.2 tag girişi.
+
+**Notlar:**
+- Otomatik mod (hybrid) artık default. Kullanıcı deneyimi: chitchat ("merhaba", "teşekkürler") fast path'te anında yanıtlanır, ERP soruları agent ReAct'a düşer. Bu, hem gecikmeyi düşürür hem kalite yükseltir.
+- UI'daki tooltip'ler modların farkını kullanıcıya açıklıyor — "Anahtar kelime hızlı yolu (en düşük gecikme)", "Hibrit: chitchat hızlı, ERP soruları agent'a", "Her soru ReAct tool-calling ile yanıtlanır".
+- Chart.js UMD seçildi çünkü Odoo asset pipeline ESM çözmekte sorunlu olabiliyor; UMD + `window.Chart` güvenli yol.
+- Commit'ler: `chore(assets): chart.min.js (Chart.js 4.4.1 UMD) eklendi`, `feat(ui): 3-state mod seçici (Hızlı / Otomatik / Agent)`, `chore(release): v0.2 — 15 tool + Chart.js + hybrid orchestrator`
+
+**Hafta 2 Kapanış — v0.2 DoD karşılandı:**
+- 15 tool (hedef 15+) ✅
+- Chart.js bağlı + render hazır ✅
+- Hybrid orchestrator (chitchat fast, ERP agent) ✅
+- 3-state UI mod seçici ✅
+- Smoke matrix %87.5 başarı, purchase retest 2/2 ✅
+
+**Sonraki Seansın İlk Adımı (Hafta 3, Gün 13 — v0.3 kickoff):**
+- **PDF/Excel export** planı: Odoo venv'inde `xlsxwriter` ve `matplotlib` kurulum teyidi.
+- Rapor servisinin iskeleti: `patron_report_service.py` — tool çıktılarını .xlsx/.pdf olarak üretip `ir.attachment` üzerinden indirilebilir yap.
+- **Proaktif uyarı sistemi** için kanca tasarımı: cron + `patron.alert` modeli taslağı.
+- Hafta 3 scope netleştirme: alert tipleri (stok altı, vade geçen, ciro düşüşü) ve tetikleme eşikleri.
+
+---
+
 ### Seans 11 — 2026-04-24 (Hafta 2, Gün 11) — 4 yeni tool → toplam 15, Hafta 2 hedefi tamam
 
 **Yapılanlar:**
@@ -379,6 +412,20 @@ Rapor §10.1'den:
 
 ---
 
+## 🧭 Hafta 2 Checklist (Definition of Done)
+
+Rapor §10.2'den + proje içi hedeflerden:
+
+- [x] Tool sayısı ≥ 15 (ulaşıldı: 15 tool — sales, purchase, stock, accounting, mrp, recent, invoices_by_partner, sales_by_product, low_stock, cashflow, customer_balance, supplier_balance, overdue, production_pipeline + top_customers)
+- [x] Smoke matrix Türkçe × tool kapsaması %85+ (Gün 10: 14/16 = %87.5; Gün 11 purchase retest 2/2)
+- [x] Hybrid orchestrator — chitchat fast path, ERP soruları agent ReAct (`use_agent="auto"`)
+- [x] Chart.js kütüphanesi entegre (`static/lib/chart.min.js` v4.4.1) + controller `_build_chart()` doğrulandı
+- [x] OWL'de Chart.js render hattı (canvas + `_renderChart` hazır)
+- [x] UI 3-state mod seçici (Fast / Otomatik / Agent)
+- [x] v0.2 git tag'i atılır
+
+---
+
 ## 📐 Mimari Kararlar (alındığı gibi buraya yazılır)
 
 ### K1 — 2026-04-24: İkili yol mimarisi
@@ -401,6 +448,6 @@ Rapor §10.1'den:
 
 - `baseline-v19.0.1.3.1` — 2026-04-24, mevcut çalışan modülün ilk snapshot'ı
 - `v0.1` — 2026-04-24, Hafta 1 kapanış: agent ReAct loop + 2 tool + UI toggle
-- `v0.2` — planlanıyor (Hafta 2 sonu)
+- `v0.2` — 2026-04-24, Hafta 2 kapanış: 15 tool + Chart.js + hybrid orchestrator + 3-state UI
 - `v0.3` — planlanıyor (Hafta 3 sonu)
 - `v1.0` — planlanıyor (Hafta 4 sonu, teslim)
