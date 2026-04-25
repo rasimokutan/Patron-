@@ -583,7 +583,41 @@ Rapor §10.3'ten + proje içi hedeflerden:
 - `v0.3.3` — 2026-04-24, Hafta 4 başlangıç: tez-kalitesinde README + 5 senaryo şablonu (project_docs/scenarios/) + UI polish (Ollama offline → send disable + "Tekrar Dene" butonu)
 - `v0.3.4` — 2026-04-25, regresyon yeşil (13/13) + tez §12 değerlendirme tabloları + §11 ekran görüntüsü çekim listesi
 - `v0.3.5` — 2026-04-25, 100 soruluk altın küme (`golden_set.csv`) + `run_eval.py` toplu sorgu otomasyonu + script README
+- `v0.3.6` — 2026-04-25, teslim iskelesi: INSTALL.md (Windows kurulum) + build_zip.py (74 dosya, 260 KB ZIP) + DELIVERABLES.md (8 başlıklı tez teslim listesi) + .gitignore güncellemesi
 - `v1.0` — planlanıyor (Hafta 4 sonu, teslim)
+
+---
+
+## 🗓️ Seans 19 — 2026-04-25 (Gün 19, Hafta 4)
+
+**Odak:** v1.0 teslim paketi iskelesi (Odoo kapalıyken non-runtime işler).
+
+### Yapılanlar
+- `INSTALL.md` — sıfırdan kurulum kılavuzu:
+  - 9 bölüm: gereksinimler, PostgreSQL/Python/Odoo/Ollama, modül yerleştirme,
+    veritabanı init, Patron kullanıcısı, ilk sohbet, test koşumu, sorun giderme,
+    yedekleme. Komutlar PowerShell formatında.
+- `scripts/build_zip.py` — temiz ZIP üreteci:
+  - `__manifest__.py` AST okumasıyla sürüm; `__pycache__`, `.git`, `dist`,
+    `eval/runs/`, `_smoke_*.py` hariç tutulur; `--include-tests` opsiyonel
+  - Smoke build: 74 dosya, 259.7 KB → `dist/patron-19.0.3.5.0.zip` ✅
+- `project_docs/DELIVERABLES.md` — tez teslim kontrol listesi:
+  - 8 başlık (Yazılım / Doküman / Eval / Görsel / Tez Metni / Paket / Kalite / Yol Haritası)
+  - Mevcut durum: A (8/9), B (8/8), C (2/6), D (0/4), F (2/8) — eval ve ekran çekimi pending
+  - Hızlı komutlar bloğu (test, eval, build)
+- `.gitignore` güncellemesi: `dist/`, `build/`, `*.zip`, `project_docs/eval/runs/`
+
+### Kabul Kriterleri
+- [x] INSTALL.md okuyan kişi sıfırdan kurabilir (varsayım: Win11 + 8GB RAM)
+- [x] build_zip.py tek komutla temiz ZIP üretiyor, hariç tutulanlar doğru
+- [x] DELIVERABLES.md release gate'i tek bakışta görünür
+- [x] dist/ commit'lenmiyor
+
+### Bir Sonraki Seans
+- Odoo açıldığında: 3 mod × 100 soru gerçek eval (3 JSONL üretir)
+- Manuel etiketleme + `evaluation.md` doldurma
+- Tez §11 ekran görüntüsü çekim seansı
+- v1.0 paketleme (eval + görsel tamam olunca)
 
 ---
 

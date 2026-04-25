@@ -35,3 +35,11 @@ node_modules/
 .pytest_cache/
 .coverage
 htmlcov/
+
+# Eval koşum çıktıları (büyük JSONL'ler)
+project_docs/eval/runs/
+
+# Build/dağıtım çıktıları
+dist/
+build/
+*.zip
