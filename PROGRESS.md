@@ -581,7 +581,36 @@ Rapor §10.3'ten + proje içi hedeflerden:
 - `v0.3.1` — 2026-04-24, alert banner + export download butonu (UI entegrasyonu)
 - `v0.3.2` — 2026-04-25, 13 unit test (registry + export + alerts), tüm testler yeşil
 - `v0.3.3` — 2026-04-24, Hafta 4 başlangıç: tez-kalitesinde README + 5 senaryo şablonu (project_docs/scenarios/) + UI polish (Ollama offline → send disable + "Tekrar Dene" butonu)
+- `v0.3.4` — 2026-04-25, regresyon yeşil (13/13) + tez §12 değerlendirme tabloları + §11 ekran görüntüsü çekim listesi
 - `v1.0` — planlanıyor (Hafta 4 sonu, teslim)
+
+---
+
+## 🗓️ Seans 17 — 2026-04-25 (Gün 17, Hafta 4)
+
+**Odak:** Regresyon doğrulaması + tez ölçüm/dokümantasyon iskelesi.
+
+### Yapılanlar
+- Regresyon koşumu: `--test-tags=patron -u patron`, `0 failed, 0 error(s) of 13 tests` (0.32 s)
+- `project_docs/evaluation.md` — Tez §12 için 8 alt-bölümlü değerlendirme tablosu iskeleti:
+  intent doğruluk, tool seçim doğruluk, halüsinasyon (3 katman), gecikme P50/P95,
+  kaynak kullanımı, test kapsamı (13/13 dolu), kullanıcı memnuniyeti, klasik-rapor
+  karşılaştırması. Boş hücreler **(ölç)** etiketli, ölçüm yöntemi belgelendi
+- `project_docs/screenshot_checklist.md` — Tez §11 için 21 ekran görüntüsünün
+  adım-adım çekim rehberi: genel arayüz (3), 5 senaryo (7), hata/uç durumlar (4),
+  yönetim ekranları (4), kod görüntüleri (3); çekim standartları + kontrol listesi
+
+### Kabul Kriterleri
+- [x] 13/13 test yeşil (regression koşumu sonrası)
+- [x] Değerlendirme metrikleri ve hedef değerler belgelendi
+- [x] Ekran görüntüsü listesi adım-adım talimatla hazır
+
+### Bir Sonraki Seans
+- `project_docs/eval/golden_set.csv` — 100 sentetik soru altın küme
+- `scripts/run_eval.py` — otomatik soru → cevap toplama
+- Manuel etiketleme + evaluation.md hücrelerini doldurma
+- Ekran görüntüsü çekim seansı (canlı veriyle)
+- v1.0 paketleme: zip, dağıtım talimatı, son rötuşlar
 
 ---
 
