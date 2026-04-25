@@ -584,7 +584,53 @@ Rapor §10.3'ten + proje içi hedeflerden:
 - `v0.3.4` — 2026-04-25, regresyon yeşil (13/13) + tez §12 değerlendirme tabloları + §11 ekran görüntüsü çekim listesi
 - `v0.3.5` — 2026-04-25, 100 soruluk altın küme (`golden_set.csv`) + `run_eval.py` toplu sorgu otomasyonu + script README
 - `v0.3.6` — 2026-04-25, teslim iskelesi: INSTALL.md (Windows kurulum) + build_zip.py (74 dosya, 260 KB ZIP) + DELIVERABLES.md (8 başlıklı tez teslim listesi) + .gitignore güncellemesi
+- `v0.3.7` — 2026-04-25, tez metin iskelesi: 6 Mermaid mimari diyagram + Ek A 17 tool kataloğu + §13 sınırlamalar + §14 akademik katkılar
 - `v1.0` — planlanıyor (Hafta 4 sonu, teslim)
+
+---
+
+## 🗓️ Seans 20 — 2026-04-25 (Gün 20, Hafta 4)
+
+**Odak:** Odoo kapalıyken tez metni iskelesi (offline).
+
+### Yapılanlar
+- `project_docs/thesis/architecture.md` — 6 Mermaid diyagram:
+  - D1 Bileşen (UI / Backend / Ollama 3 sub-graph, ORM read-only renkli)
+  - D2 Tek-soru sequence (auto modu, ReAct turu)
+  - D3 ReAct döngüsü flowchart (L2/L3 savunma vurgulu)
+  - D4 3-katman anti-halüsinasyon (L1/L2/L3 ayrı düğüm)
+  - D5 Export meta-tool sequence (self-reference engelleme dahil)
+  - D6 ER diyagram (config, conversation, message, alert, event)
+- `project_docs/thesis/appendix_a_tools.md` — Ek A:
+  - 17 tool tek tek: ad, açıklama, parametreler, ORM kaynak, dönüş şeması
+  - Sınıflandırma tablosu (Satış 4 / Stok 2 / Satın 1 / Muhasebe 4 /
+    Nakit 1 / Üretim 2 / Sipariş 1 / Export 2)
+  - Genel `{status, data, error}` çıktı şeması
+  - "Yeni tool eklemek" 5 adımlı rehber
+- `project_docs/thesis/section_13_limitations.md` — §13:
+  - 8 sınırlama (salt-okunur tasarım, TR tek dil, LLM RAM, kapsam,
+    bellek sıkıştırma yok, tool çağrı doğrulama, eşzamanlılık, eval kapsamı)
+  - 9 gelecek çalışma (yazma yetkili mod, çok-dilli, RAG, rolling summary,
+    çoklu model, geri bildirim, mobil, multi-şirket, akademik devam)
+  - 5 maddeli teknik borç tablosu
+- `project_docs/thesis/section_14_contributions.md` — §14:
+  - 3 ana katkı detaylı (Yerel-TR-RO mimari / ReAct hibrit orchestrator /
+    3-katman anti-halüsinasyon)
+  - Her biri: tanım, literatürdeki konum, ölçülebilir etki, tez §referansı
+  - 3 yan katkı (TR altın küme, meta-tool deseni, proaktif uyarı mimarisi)
+  - Özet tablo
+- `project_docs/thesis/README.md` — index + render notu (Mermaid → PNG)
+
+### Kabul Kriterleri
+- [x] Tüm Mermaid blokları GitHub render edilebilir sözdiziminde
+- [x] 17 tool kataloğu kod ile tutarlı (ORM kaynak, parametre adları)
+- [x] §13 ve §14 tek-tek dosyalar, tezde direkt kopyalanabilir
+- [x] Index README hangi tez §'sine karşılık geldiğini gösterir
+
+### Bir Sonraki Seans
+- Odoo açık olduğunda gerçek eval koşumu (3 mod × 100 soru)
+- Ekran görüntüsü çekim seansı (21 görsel)
+- v1.0 paketleme: ZIP + DB dump + tez PDF + demo MP4
 
 ---
 
