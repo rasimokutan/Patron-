@@ -628,9 +628,24 @@ Rapor §10.3'ten + proje içi hedeflerden:
 - [x] Index README hangi tez §'sine karşılık geldiğini gösterir
 
 ### Bir Sonraki Seans
-- Odoo açık olduğunda gerçek eval koşumu (3 mod × 100 soru)
+- ~~Odoo açık olduğunda gerçek eval koşumu~~ — **scripti doğruladık** (2026-04-25 smoke: 3/3 OK, P50 42 sn)
+- Tam eval kullanıcı zaman bulduğunda elle koşacak
 - Ekran görüntüsü çekim seansı (21 görsel)
 - v1.0 paketleme: ZIP + DB dump + tez PDF + demo MP4
+
+### Eval Doğrulama Notu (2026-04-25)
+Odoo + Ollama canlı; `run_eval.py` admin login (rasim@tez.com) ile
+3 soru × fast modu smoke: hepsi `ok=True`, gerçek tutarlar (40K, 261K ₺).
+Q2 ("Geçen ay ne kadar sattık?") chitchat fallback'ine düşmüş — fast
+keyword classifier "geçen ay" ifadesini period=prev_month olarak
+tanımıyor. Tam koşumda bu tarz soruların auto modunda nasıl davrandığı
+ölçülmeli.
+
+**Latency:** Fast modunda P50 ≈ 42 sn — LLM cevap kompozisyonu
+süresinden geliyor (intent classification fast olsa da çıktıyı LLM
+yaz­ıyor). Tez §13.1.3'te "qwen2.5:7b 8 GB RAM" sınırlamasıyla tutarlı.
+P95 hedefi (< 800 ms fast) bu donanımda gerçekçi değil; tezde donanım
+profilinin etkisi tartışılmalı.
 
 ---
 
