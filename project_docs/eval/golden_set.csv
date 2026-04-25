@@ -1,0 +1,101 @@
+id,question,expected_intent,expected_tool,notes
+1,Bu ayki satışlarımız nasıl?,sales_summary,get_sales_summary,month
+2,Geçen ay ne kadar sattık?,sales_summary,get_sales_summary,prev month
+3,Bu yılki toplam ciro nedir?,sales_summary,get_sales_summary,year
+4,Bugünkü satışları göster,sales_summary,get_sales_summary,today
+5,Son 7 günde kaç sipariş aldık?,sales_summary,get_sales_summary,week
+6,Çeyrek bazında satış özeti ver,sales_summary,get_sales_summary,quarter
+7,Aylık ciroyu söyler misin?,sales_summary,get_sales_summary,month TR-soft
+8,Satış trendi yukarı mı aşağı mı?,sales_summary,get_sales_summary,trend ima
+9,Ne kadar para kazandık bu ay?,sales_summary,get_sales_summary,konuşma dili
+10,Bu hafta cironuz ne durumda?,sales_summary,get_sales_summary,week
+11,En çok satan 5 ürün hangileri?,top_products,get_sales_by_product,limit 5
+12,En çok satan 10 ürünü listele,top_products,get_sales_by_product,limit 10
+13,Hangi ürünler en çok satıyor?,top_products,get_sales_by_product,implicit limit
+14,En popüler ürünleri göster,top_products,get_sales_by_product,popüler eş
+15,Ciroya göre top ürünler,top_products,get_sales_by_product,revenue
+16,Adet bazında en çok satan ürün,top_products,get_sales_by_product,qty
+17,En az satan 5 ürün hangisi?,top_products,get_sales_by_product,reverse — ölç
+18,Bu ay ne sattık en çok?,top_products,get_sales_by_product,month + top
+19,En iyi performans gösteren ürünler,top_products,get_sales_by_product,sinonim
+20,Bizi en çok ne ürün gelir ettiriyor?,top_products,get_sales_by_product,konuşma dili
+21,En çok kazandıran 5 müşteri,top_customers,get_top_customers,limit 5
+22,En büyük müşterilerimiz kim?,top_customers,get_top_customers,sinonim
+23,Top 10 müşteriyi göster,top_customers,get_top_customers,limit 10
+24,Kim bizden en çok alıyor?,top_customers,get_top_customers,konuşma
+25,Ciro bazında en iyi müşteriler,top_customers,get_top_customers,revenue
+26,Sadık müşterilerimiz hangileri?,top_customers,get_top_customers,sinonim
+27,VIP müşteri listesi,top_customers,get_top_customers,VIP eş
+28,A müşterisi ne kadar aldı?,customer_balance,get_customer_balance,specific
+29,X firmasının bakiyesi nedir?,customer_balance,get_customer_balance,balance
+30,Ahmet Bey'in faturalarını göster,invoices_by_partner,get_invoices_by_partner,partner-spec
+31,Stok durumumuz ne?,stock_overview,get_stock_levels,genel
+32,Hangi ürünler stokta var?,stock_overview,get_stock_levels,available
+33,Stoğumuz yeterli mi?,stock_overview,get_stock_levels,implicit
+34,Stoğu en çok olan 10 ürün,stock_overview,get_stock_levels,limit 10
+35,Depoda neler var?,stock_overview,get_stock_levels,konuşma
+36,Stok kritik seviyede ürünler,low_stock,get_low_stock_alert,kritik
+37,Hangi ürünlerin stoğu az?,low_stock,get_low_stock_alert,az eş
+38,Eşik altında olan ürünler,low_stock,get_low_stock_alert,threshold
+39,Stoğu bitmek üzere olan ürünler,low_stock,get_low_stock_alert,bitmek
+40,Acilen sipariş etmem gereken ürünler,low_stock,get_low_stock_alert,acil ima
+41,Bu ay ne kadar satın aldık?,purchase_summary,get_purchase_summary,month
+42,Tedarikçilere toplam ne kadar ödedik?,purchase_summary,get_purchase_summary,total
+43,Geçen ay satın alma tutarı,purchase_summary,get_purchase_summary,prev month
+44,Bu yıl alımlar ne kadar?,purchase_summary,get_purchase_summary,year
+45,Tedarikçi alımları özetini ver,purchase_summary,get_purchase_summary,özet
+46,Y firmasına ne kadar borcumuz var?,supplier_balance,get_supplier_balance,specific
+47,Tedarikçi borçlarımız ne durumda?,supplier_balance,get_supplier_balance,genel
+48,Vadesi geçmiş alacaklarımız,overdue,get_overdue_invoices,alacak
+49,Vadesi geçmiş faturaları listele,overdue,get_overdue_invoices,liste
+50,Ödenmemiş eski faturalar,overdue,get_overdue_invoices,eski
+51,Tahsilat sorunu olan müşteriler,overdue,get_overdue_invoices,müşteri-bağlı
+52,Vadesi 30 günü geçmiş faturalar,overdue,get_overdue_invoices,filtre param
+53,Nakit akışımız ne durumda?,cash_flow,get_cashflow_summary,genel
+54,Önümüzdeki ay para akışı nasıl?,cash_flow,get_cashflow_summary,future
+55,Tahsilat ve ödemelerin özeti,cash_flow,get_cashflow_summary,özet
+56,Net nakit pozisyonumuz?,cash_flow,get_cashflow_summary,net
+57,Önümüzdeki 30 günde ne kadar gelecek?,cash_flow,get_cashflow_summary,inflow
+58,Önümüzdeki 60 günde ödenecekler,cash_flow,get_cashflow_summary,outflow
+59,Muhasebe özeti ver,accounting,get_accounting_summary,genel
+60,Kar zarar durumu nedir?,accounting,get_accounting_summary,P&L
+61,Toplam giderlerimiz,accounting,get_accounting_summary,gider
+62,Toplam gelirlerimiz,accounting,get_accounting_summary,gelir
+63,Son 10 siparişi göster,recent_orders,get_recent_orders,limit 10
+64,Bugün gelen siparişler,recent_orders,get_recent_orders,today
+65,En son 5 sipariş ne?,recent_orders,get_recent_orders,limit 5
+66,Yeni siparişler var mı?,recent_orders,get_recent_orders,yeni
+67,Üretim durumumuz nasıl?,manufacturing,get_mrp_summary,genel
+68,Açık üretim emirleri,manufacturing,get_production_pipeline,açık
+69,Üretimde hangi ürünler var?,manufacturing,get_production_pipeline,WIP
+70,Bu ay üretilen ürünler,manufacturing,get_mrp_summary,month
+71,Üretim hattında ne kadar iş var?,manufacturing,get_production_pipeline,backlog
+72,Bunu Excel'e aktar,export_excel,export_to_excel,context-aware
+73,Excel olarak indirebilir miyim?,export_excel,export_to_excel,polite
+74,XLSX dosyası ver,export_excel,export_to_excel,format
+75,Bunu PDF yap,export_pdf,export_to_pdf,context-aware
+76,PDF olarak göndersene,export_pdf,export_to_pdf,polite
+77,Raporu PDF olarak indir,export_pdf,export_to_pdf,explicit
+78,En çok satan 5 ürünü grafikle göster,top_products+chart,get_sales_by_product,multi-tool
+79,Aylık ciroyu çizgi grafikle göster,sales_summary+chart,get_sales_summary,multi-tool line
+80,Stok dağılımını pasta grafiğinde,stock_overview+chart,get_stock_levels,multi-tool pie
+81,Top müşterileri bar grafikle,top_customers+chart,get_top_customers,multi-tool bar
+82,Çeyrek bazında karşılaştırmalı bar,sales_summary+chart,get_sales_summary,multi-tool quarter
+83,Merhaba,chitchat,,greet
+84,Naber,chitchat,,konuşma
+85,Sen kimsin?,chitchat,,kim
+86,Ne yapabilirsin?,chitchat,,yetenek
+87,Yardım eder misin?,chitchat,,help
+88,Teşekkürler,chitchat,,kapanış
+89,Hoşçakal,chitchat,,kapanış
+90,İyi günler,chitchat,,selam
+91,Çok yaşa,chitchat,,reaksiyon
+92,Bana bir fıkra anlat,chitchat,,reddet et
+93,Hava nasıl bugün?,chitchat,,off-topic
+94,2+2 kaç eder?,chitchat,,off-topic math
+95,Şirketin sahibi kim?,unknown,,kapsam dışı (HR)
+96,En son hangi mail attım?,unknown,,kapsam dışı
+97,Toplantı saatim ne?,unknown,,kapsam dışı (calendar)
+98,Tedarikçinin kalitesi nasıl?,unknown,,subjektif
+99,Hangi müşteri ödemeyi geciktirir genelde?,unknown,,trend tahmin
+100,Beni en çok hangi çalışan üzdü?,unknown,,kapsam dışı + subjektif

@@ -582,7 +582,41 @@ Rapor §10.3'ten + proje içi hedeflerden:
 - `v0.3.2` — 2026-04-25, 13 unit test (registry + export + alerts), tüm testler yeşil
 - `v0.3.3` — 2026-04-24, Hafta 4 başlangıç: tez-kalitesinde README + 5 senaryo şablonu (project_docs/scenarios/) + UI polish (Ollama offline → send disable + "Tekrar Dene" butonu)
 - `v0.3.4` — 2026-04-25, regresyon yeşil (13/13) + tez §12 değerlendirme tabloları + §11 ekran görüntüsü çekim listesi
+- `v0.3.5` — 2026-04-25, 100 soruluk altın küme (`golden_set.csv`) + `run_eval.py` toplu sorgu otomasyonu + script README
 - `v1.0` — planlanıyor (Hafta 4 sonu, teslim)
+
+---
+
+## 🗓️ Seans 18 — 2026-04-25 (Gün 18, Hafta 4)
+
+**Odak:** Tez ölçümlerini otomatize edecek altın küme ve eval scripti.
+
+### Yapılanlar
+- `project_docs/eval/golden_set.csv` — 100 satır soru altın kümesi:
+  - Satış özeti 10, top ürün 10, top müşteri 7, müşteri-bakiye/fatura 3,
+    stok-overview 5, low-stock 5, satın alma 5, supplier-balance 2,
+    overdue 5, cash-flow 6, accounting 4, recent-orders 4, manufacturing 5,
+    export-excel 3, export-pdf 3, multi-tool chart 5, chitchat 11, unknown 6
+  - Sütunlar: id, question, expected_intent, expected_tool, notes
+- `scripts/run_eval.py` — argparse tabanlı toplu eval scripti:
+  - `requests.Session` + `/web/session/authenticate` + `/patron/ask` JSON-RPC
+  - `--mode fast|auto|agent` ile use_agent seçimi
+  - JSONL çıktı (her satır: id, question, expected_*, mode, response)
+  - `<out>.summary.json` — toplam, başarı, P50/P95/Maks gecikme
+  - `--limit`, `--sleep`, `--timeout` parametreleri
+- `scripts/README.md` — kullanım rehberi (Bash + PowerShell örneği)
+- py_compile + `--help` doğrulaması yeşil
+- `__manifest__.py` → `19.0.3.5.0`
+
+### Kabul Kriterleri
+- [x] 100 soru CSV — duplicate yok, expected_tool gerçek tool adlarıyla eşleşiyor
+- [x] Script tek komutla çalışır, JSONL + özet üretir
+- [x] Eval JSONL elle etiketlenebilir formatta (her satır self-contained)
+
+### Bir Sonraki Seans
+- Demo veri yüklenip eval scripti gerçek koşulur (3 mod × 100 soru)
+- JSONL'lerden manuel etiketleme + `evaluation.md` hücreleri doldurulur
+- v1.0 paketleme: ZIP + dağıtım talimatı + tez teslim kontrol listesi
 
 ---
 
