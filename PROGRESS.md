@@ -589,6 +589,38 @@ Rapor §10.3'ten + proje içi hedeflerden:
 
 ---
 
+## 🗓️ Seans 23 — 2026-04-26 (Gün 23, Hafta 4) — Eval Etiketleme Yardımcısı
+
+**Odak:** C bölümü — 100 soruluk eval JSONL'lerini interaktif etiketlemek için araç.
+
+### Yapılanlar
+- `scripts/label_eval.py` (245 satır):
+  - 4 etiket: `tool_correct`, `hallucination`, `response_quality (1-5)`, `notes`
+  - **Otomatik analiz öneriler**:
+    - Sayı kaçağı: cevaptaki her sayıyı tool table/highlights ile karşılaştır,
+      eşleşmeyenleri uyarı olarak göster (TR `40.000,00` → 40000.00 normalize)
+    - Tool uyumsuzluğu: `expected_tool` adı `intent.domain/operation` ile
+      string eşleşmesi yapmıyorsa varsayılan etiketi `n`
+  - Resume desteği: `<out>.labeled.jsonl` içindeki ID'ler atlanır
+  - `--auto-tool`, `--limit N` opsiyonları
+  - Her satır sonrası `flush()` (Ctrl+C güvenli)
+  - Özet JSON: `tool_correct_rate_pct`, `hallucination_rate_pct`,
+    `avg_response_quality`, breakdown
+- `scripts/README.md` güncellendi: label_eval.py bölümü + evaluation.md köprüsü
+- `DELIVERABLES.md` C: `label_eval.py` ✅
+
+### Doğrulama
+- Helper fonksiyonlar smoke test:
+  - `extract_numbers("40.000,00 TL ve 2 kayıt")` → `{40000.00, 2.00}` ✓
+  - `detect_tool_mismatch("get_sales_summary", chitchat/reply)` → mismatch raporu ✓
+- `--help` çıktısı temiz
+
+### Bir Sonraki Seans
+- E: tez §1-3 (Giriş, Problem Tanımı, Literatür) drafts
+- Kullanıcı tam evali koştuğunda label_eval.py ile 3 × 100 = 300 satır etiketle
+
+---
+
 ## 🗓️ Seans 22 — 2026-04-26 (Gün 22, Hafta 4) — v1.0 Teslim Paketi Provası
 
 **Odak:** F bölümü (DELIVERABLES.md): teslim klasörü iskeleti + v0.3.7 ZIP prova.

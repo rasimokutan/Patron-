@@ -34,6 +34,7 @@ v1.0 sürümü hazırdır.
 
 - [x] `golden_set.csv` — 100 sentetik soru
 - [x] `run_eval.py` — toplu sorgu otomasyonu
+- [x] `label_eval.py` — interaktif etiketleme yardımcısı (sayı kaçağı + tool uyumsuzluk otomatik öneri)
 - [ ] Eval koşumu: 3 mod × 100 soru (fast / auto / agent)
 - [ ] JSONL etiketleme (doğru tool / halüsinasyon flag)
 - [ ] `evaluation.md` hücreleri tüm `(ölç)` etiketleri kaldırılacak şekilde dolduruldu
