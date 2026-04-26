@@ -15,16 +15,18 @@ biçim uyarlaması gerekir.
 | `section_07_tools.md` | §7 Tool Sistemi ve Registry | Hazır |
 | `section_08_orchestrator.md` | §8 ReAct + Hibrit Orchestrator (3 mod) | Hazır |
 | `section_09_anti_hallucination.md` | §9 Anti-Halüsinasyon (L1/L2/L3) | Hazır |
-| `architecture.md` | §4 + §10 Mermaid diyagramları (6 adet) | Hazır |
-| `appendix_a_tools.md` | Ek A — Tool Kataloğu (17 tool) | Hazır |
+| `section_10_implementation.md` | §10 Uygulama Detayları (Odoo 19 + OWL 2 + Ollama) | Hazır |
 | `section_13_limitations.md` | §13 Sınırlamalar ve Gelecek Çalışmalar | Hazır |
 | `section_14_contributions.md` | §14 Akademik Katkılar | Hazır |
+| `section_15_conclusion.md` | §15 Sonuç | Hazır |
+| `architecture.md` | §4 + §10 Mermaid diyagramları (6 adet) | Hazır |
+| `appendix_a_tools.md` | Ek A — Tool Kataloğu (17 tool) | Hazır |
+| `appendix_b_golden_set.md` | Ek B — Türkçe ERP Soru Altın Kümesi (örnekler) | Hazır |
 
-## Eksik (sonraki seanslarda)
-- §5-9 Veri modeli, güvenlik, tool sistemi, orchestrator, anti-halüsinasyon detay
-- §11 Kullanım Senaryoları → ekran görüntüsü çekimi sonrası
-- §12 Sistem Değerlendirmesi → eval koşumu sonrası `evaluation.md`'den
-- §15 Sonuç
+## Eksik (kullanıcı tarafı işler)
+- §11 Kullanım Senaryoları → 21 ekran görüntüsü çekimi sonrası
+- §12 Sistem Değerlendirmesi → eval koşumu (3 mod × 100) + etiketleme sonrası
+- Kaynakça → §3 atıflarından derlenecek (formatlama)
 
 ## Mermaid Render
 GitHub doğal render eder. PDF için:

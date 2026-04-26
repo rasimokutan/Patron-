@@ -58,15 +58,15 @@ v1.0 sürümü hazırdır.
 - [x] §7 Tool sistemi ve registry (`thesis/section_07_tools.md`)
 - [x] §8 ReAct + hibrit orchestrator (`thesis/section_08_orchestrator.md`)
 - [x] §9 Anti-halüsinasyon 3 katman (`thesis/section_09_anti_hallucination.md`)
-- [ ] §10 Implementation detayları (Odoo 19 + OWL 2 + Ollama)
+- [x] §10 Implementation detayları (Odoo 19 + OWL 2 + Ollama)
 - [ ] §11 Kullanım senaryoları (5 örnek + ekran görüntüleri)
 - [ ] §12 Sistem değerlendirmesi (`evaluation.md` tabloları aktarıldı)
-- [ ] §13 Sınırlamalar ve gelecek çalışmalar
-- [ ] §14 Akademik katkılar (3 madde özetli)
-- [ ] §15 Sonuç
+- [x] §13 Sınırlamalar ve gelecek çalışmalar
+- [x] §14 Akademik katkılar (3 madde özetli)
+- [x] §15 Sonuç
 - [ ] Kaynakça (LangChain, ReAct paper, Odoo official, vb.)
-- [ ] Ek A: Tool kataloğu tablosu
-- [ ] Ek B: golden_set.csv örnek soruları
+- [x] Ek A: Tool kataloğu tablosu
+- [x] Ek B: golden_set.csv örnek soruları
 
 ## F) Teslim Paketi
 
