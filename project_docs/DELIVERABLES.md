@@ -52,7 +52,10 @@ v1.0 sürümü hazırdır.
 - [x] §1 Giriş (`thesis/section_01_introduction.md`)
 - [x] §2 Problem tanımı (`thesis/section_02_problem.md`)
 - [x] §3 Literatür taraması (`thesis/section_03_literature.md`)
-- [ ] §4-7 Mimari, tasarım kararları, tool sistemi
+- [x] §4 Mimari (`thesis/section_04_architecture.md`)
+- [x] §5 Veri modeli (`thesis/section_05_data_model.md`)
+- [x] §6 Güvenlik ve erişim (`thesis/section_06_security.md`)
+- [ ] §7 Tool sistemi ve registry
 - [ ] §8-9 Anti-halüsinasyon (3 katman), ReAct + hibrit orchestrator
 - [ ] §10 Implementation detayları (Odoo 19 + OWL 2 + Ollama)
 - [ ] §11 Kullanım senaryoları (5 örnek + ekran görüntüleri)

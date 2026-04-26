@@ -589,6 +589,38 @@ Rapor §10.3'ten + proje içi hedeflerden:
 
 ---
 
+## 🗓️ Seans 25 — 2026-04-26 (Gün 25, Hafta 4) — Tez §4-6 Drafts (Mimari + Veri + Güvenlik)
+
+**Odak:** E bölümü devam — mimari temel üçlü.
+
+### Yapılanlar
+- `thesis/section_04_architecture.md`:
+  - 4.1 5 tasarım ilkesi (yerellik / read-only / TR / modülerlik / kısıtlı yetki)
+  - 4.2 3 katmanlı bileşen modeli (sunum / uygulama / veri + Ollama)
+  - 4.3 ERP sorusu tam akış (8 adım, sequence ile uyumlu)
+  - 4.4 İki yan akış (proaktif uyarı + meta-tool export)
+  - 4.5 Tek dış bağımlılık + 4.6 bilinçli yapılmayanlar
+  - 4.7 Mimari karar tablosu (10 AD, alternatifle birlikte)
+- `thesis/section_05_data_model.md`:
+  - 5 model (config / conversation / message / alert / alert_event)
+  - Her biri için: alanlar tablosu + tasarım gerekçesi + record rules
+  - 5.8 veri hacmi (100 user × 30 q/gün → 1.1M mesaj/yıl)
+  - 5.9 migration güvenliği (patch vs minor bump kuralı)
+- `thesis/section_06_security.md`:
+  - 5 erişim katmanı (menü / model / rule / kod / ORM)
+  - 2 grup (Patron + Yönetici) + Odoo 19 privilege API notu
+  - **6.4 salt-okunurluk grep kanıtı** (denetim komutu dahil)
+  - 6.7 saldırı yüzeyi tablosu (8 saldırı + karşı önlem)
+  - 6.8 audit trail + 6.9 açık sınırlar
+- thesis/README.md indeksi güncellendi: 10/15 bölüm hazır
+- DELIVERABLES.md E: §1-§6 ✅ (6/12)
+
+### Bir Sonraki Seans
+- Tez §7 (tool sistemi/registry/meta-tool), §8 (orchestrator), §9 (anti-halüsinasyon detay)
+- Veya §10 (implementation), §15 (sonuç)
+
+---
+
 ## 🗓️ Seans 24 — 2026-04-26 (Gün 24, Hafta 4) — Tez §1-3 Drafts
 
 **Odak:** E bölümü — tez metni ön bölümleri (§1 Giriş / §2 Problem / §3 Literatür).
