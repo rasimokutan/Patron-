@@ -55,8 +55,9 @@ v1.0 sürümü hazırdır.
 - [x] §4 Mimari (`thesis/section_04_architecture.md`)
 - [x] §5 Veri modeli (`thesis/section_05_data_model.md`)
 - [x] §6 Güvenlik ve erişim (`thesis/section_06_security.md`)
-- [ ] §7 Tool sistemi ve registry
-- [ ] §8-9 Anti-halüsinasyon (3 katman), ReAct + hibrit orchestrator
+- [x] §7 Tool sistemi ve registry (`thesis/section_07_tools.md`)
+- [x] §8 ReAct + hibrit orchestrator (`thesis/section_08_orchestrator.md`)
+- [x] §9 Anti-halüsinasyon 3 katman (`thesis/section_09_anti_hallucination.md`)
 - [ ] §10 Implementation detayları (Odoo 19 + OWL 2 + Ollama)
 - [ ] §11 Kullanım senaryoları (5 örnek + ekran görüntüleri)
 - [ ] §12 Sistem değerlendirmesi (`evaluation.md` tabloları aktarıldı)

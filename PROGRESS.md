@@ -589,6 +589,41 @@ Rapor §10.3'ten + proje içi hedeflerden:
 
 ---
 
+## 🗓️ Seans 26 — 2026-04-26 (Gün 26, Hafta 4) — Tez §7-9 Drafts (Tool + Orchestrator + Anti-Halüsinasyon)
+
+**Odak:** E bölümü devam — teknik kalp üçlü.
+
+### Yapılanlar
+- `thesis/section_07_tools.md` (~210 satır):
+  - 7.2 BaseTool iskeleti + standart `{status, data, error, latency_ms, tool_name}` sözleşmesi
+  - 7.3 _resolve_period yardımcısı, 7.4 Registry (KNOWN_TOOLS dict)
+  - **7.5 Meta-tool deseni** (export_to_excel re-dispatch + self-reference koruması + whitelist)
+  - 7.7 Tasarım zorlukları (TR zaman ifadeleri, isim çıkarımı, çıktı sınırı, multi-company)
+- `thesis/section_08_orchestrator.md` (~220 satır):
+  - 8.1 Neden hibrit (salt-keyword vs salt-LLM)
+  - 8.2 3 mod (fast/auto/agent) + 8.3 algoritma pseudocode
+  - 8.4 Hızlı sınıflandırıcı (auto modun kalbi)
+  - 8.7 Ollama LLM çağrısı (temperature=0, num_ctx=4096)
+  - 8.8 Mod karşılaştırma + ablation tasarımı
+  - 8.9 Hata fallback tablosu
+- `thesis/section_09_anti_hallucination.md` (~230 satır):
+  - 9.2 L1 niyet override (kw_score >= 2 eşik)
+  - 9.3 L2 şema doğrulaması (`ToolShapeError`)
+  - 9.4 L3 sayı post-filter (TR format normalize, max 3 retry, safe summary)
+  - 9.5 Üç katman karşılıklı senaryo tablosu
+  - **9.6 Ablation tasarımı** (4 konfigürasyon × hedef değer)
+  - 9.7 Yarı-otomatik etiketleme (label_eval.py ile uyum)
+  - 9.9 Bilinen sınırlar (kavramsal halüsinasyon, argüman halüsinasyonu)
+- thesis/README.md indeksi: 13/15 bölüm hazır
+- DELIVERABLES.md E: §1-§9 ✅ (9/12)
+
+### Bir Sonraki Seans
+- Tez §10 (Implementation: Odoo 19 + OWL 2 + Ollama detayları)
+- Tez §15 (Sonuç) + Ek B (golden_set örnekleri)
+- Geri kalan §11/§12 ekran ve eval'a bağımlı
+
+---
+
 ## 🗓️ Seans 25 — 2026-04-26 (Gün 25, Hafta 4) — Tez §4-6 Drafts (Mimari + Veri + Güvenlik)
 
 **Odak:** E bölümü devam — mimari temel üçlü.

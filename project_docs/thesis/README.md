@@ -12,6 +12,9 @@ biçim uyarlaması gerekir.
 | `section_04_architecture.md` | §4 Sistem Mimarisi (sözel) | Hazır |
 | `section_05_data_model.md` | §5 Veri Modeli (5 model) | Hazır |
 | `section_06_security.md` | §6 Güvenlik ve Erişim Modeli | Hazır |
+| `section_07_tools.md` | §7 Tool Sistemi ve Registry | Hazır |
+| `section_08_orchestrator.md` | §8 ReAct + Hibrit Orchestrator (3 mod) | Hazır |
+| `section_09_anti_hallucination.md` | §9 Anti-Halüsinasyon (L1/L2/L3) | Hazır |
 | `architecture.md` | §4 + §10 Mermaid diyagramları (6 adet) | Hazır |
 | `appendix_a_tools.md` | Ek A — Tool Kataloğu (17 tool) | Hazır |
 | `section_13_limitations.md` | §13 Sınırlamalar ve Gelecek Çalışmalar | Hazır |
