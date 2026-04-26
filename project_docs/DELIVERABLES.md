@@ -65,19 +65,22 @@ v1.0 sürümü hazırdır.
 
 - [x] `scripts/build_zip.py` — temiz ZIP üreteci
 - [x] Smoke build (v0.3.5): 74 dosya, 260 KB ✅
-- [ ] v1.0 ZIP üret + boyut < 1 MB doğrula
+- [x] v0.3.7 ZIP prova: 76 dosya, 272.8 KB (`dist/patron-19.0.3.7.0.zip`) ✅
+- [x] Teslim klasörü iskeleti hazır: `dist/patron-thesis-v1.0/` (ZIP + INSTALL.md + README + screenshots/)
+- [ ] v1.0 ZIP final üret (eval + ekran tamamlandığında, sürüm `19.0.4.0.0`)
 - [ ] `pg_dump` ile demo veritabanı yedeği (`patron_demo.dump`)
 - [ ] Ekran kaydı (mp4, 5-7 dk) — özet demo
 - [ ] Tez PDF (en son sürüm)
-- [ ] Teslim klasörü iskeleti:
+- [ ] Teslim klasör son hali:
   ```
   patron-thesis-v1.0/
-  ├── patron-19.0.4.0.0.zip       # modül
-  ├── patron_demo.dump             # veritabanı
-  ├── INSTALL.md                   # kurulum
-  ├── thesis.pdf                   # tez metni
-  ├── demo.mp4                     # ekran kaydı
-  └── screenshots/                 # 21 görsel
+  ├── patron-19.0.4.0.0.zip       # modül [şimdi: 19.0.3.7.0]
+  ├── patron_demo.dump             # veritabanı [eksik]
+  ├── INSTALL.md                   # kurulum ✅
+  ├── README.md                    # paket özeti ✅
+  ├── thesis.pdf                   # tez metni [eksik]
+  ├── demo.mp4                     # ekran kaydı [eksik]
+  └── screenshots/                 # 21 görsel [boş]
   ```
 
 ## G) Kalite Geçişleri (release gate)

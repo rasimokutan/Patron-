@@ -589,6 +589,38 @@ Rapor §10.3'ten + proje içi hedeflerden:
 
 ---
 
+## 🗓️ Seans 22 — 2026-04-26 (Gün 22, Hafta 4) — v1.0 Teslim Paketi Provası
+
+**Odak:** F bölümü (DELIVERABLES.md): teslim klasörü iskeleti + v0.3.7 ZIP prova.
+
+### Yapılanlar
+- `dist/patron-19.0.3.7.0.zip` üretildi: **76 dosya, 272.8 KB**
+  - `__manifest__.py` ✓, test/pycache/eval-runs hariç ✓
+  - Boyut hedefi (< 1 MB) **ikiye katlanarak karşılandı** (272.8 KB)
+- `dist/patron-thesis-v1.0/` teslim klasörü iskeleti:
+  ```
+  patron-thesis-v1.0/
+  ├── patron-19.0.3.7.0.zip     # modül ✅
+  ├── INSTALL.md                 # kurulum ✅
+  ├── README.md                  # paket içerik özeti ✅
+  └── screenshots/               # 21 görsel (boş .gitkeep)
+  ```
+- `README.md` (deliverable kökü): içerik tablosu, kurulum akışı,
+  doğrulama checklist, bilinen eksikler (eval/ekran/§1-3).
+- `DELIVERABLES.md` F bölümü güncellendi: 5/9 (önceki 2/8)
+  - v1.0 final ZIP `19.0.4.0.0` sürümünde olacak (eval+ekran sonrası)
+
+### Doğrulama
+- ZIP içeriği zipfile.ZipFile.namelist() ile kontrol edildi
+- Manifest mevcut, test/__pycache__/eval-runs **yok**
+
+### Bir Sonraki Seans
+- C: eval etiketleme yardımcısı (`scripts/label_eval.py`)
+- E: tez §1-3 (Giriş, Problem, Literatür) drafts
+- Eksikler kullanıcı tamamlayacak: pg_dump, demo.mp4, screenshots, thesis.pdf
+
+---
+
 ## 🗓️ Seans 20 — 2026-04-25 (Gün 20, Hafta 4)
 
 **Odak:** Odoo kapalıyken tez metni iskelesi (offline).
