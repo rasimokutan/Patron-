@@ -589,6 +589,41 @@ Rapor §10.3'ten + proje içi hedeflerden:
 
 ---
 
+## 🗓️ Seans 24 — 2026-04-26 (Gün 24, Hafta 4) — Tez §1-3 Drafts
+
+**Odak:** E bölümü — tez metni ön bölümleri (§1 Giriş / §2 Problem / §3 Literatür).
+
+### Yapılanlar
+- `thesis/section_01_introduction.md` (~150 satır):
+  - 1.1 Bağlam (ERP-yönetim diyaloğu kopukluğu)
+  - 1.2 Amaç (H1/H2/H3 ölçülebilir hipotezler)
+  - 1.3 Katkılar (3 ana + 3 yan, §14 ile çapraz)
+  - 1.4 Yöntem (tasarım-uygulama-değerlendirme döngüsü)
+  - 1.5 Tezin yapısı (15 bölüm + 2 ek tablo)
+  - 1.6 Terminoloji
+- `thesis/section_02_problem.md` (~140 satır):
+  - 2.1 ERP'nin yönetim diyaloğundan kopukluğu (sürtünme tablosu)
+  - 2.2 LLM'in vaadi ve 5 yeni problem (gizlilik / yazma / TR NLP / halüsinasyon / gecikme)
+  - 2.3 Birleşik problem ifadesi + kısıt-tasarım eşleşmesi
+  - 2.4 4 alternatif çözüm yaklaşımı + eksiklikleri
+  - 2.5 Ölçülebilir başarı kriterleri (§12 ile bağ)
+- `thesis/section_03_literature.md` (~250 satır, 13 atıf):
+  - 3.1 LLM-ERP entegrasyonları (endüstri vs akademi vs PATRON! kuadran tablosu)
+  - 3.2 ReAct + Tool-calling + ReWOO + PATRON! hibrit
+  - 3.3 Halüsinasyon teorisi + 6 karşı tedbir + 3-katman yenilik
+  - 3.4 Yerel/açık LLM ekosistemi (qwen2.5 seçim gerekçesi)
+  - 3.5 Türkçe NLP literatür durumu
+  - 3.6 Boşluk analizi (4 eksende kuadran)
+  - 3.7 Atıflar (Yao, Xu, Ji, Huang, Manakul, Wang, Touvron, Tang, Wu, Liu, Schweter, Ollama, Qwen)
+- `thesis/README.md` indeksi güncellendi: 7 dosya hazır
+- `DELIVERABLES.md` E: §1/§2/§3 ✅ (3/12)
+
+### Bir Sonraki Seans
+- Tez §4-9 (Mimari, veri modeli, güvenlik, tool sistemi, orchestrator, anti-halüsinasyon detay)
+- Veya: §10 Implementation, §15 Sonuç
+
+---
+
 ## 🗓️ Seans 23 — 2026-04-26 (Gün 23, Hafta 4) — Eval Etiketleme Yardımcısı
 
 **Odak:** C bölümü — 100 soruluk eval JSONL'lerini interaktif etiketlemek için araç.

@@ -49,7 +49,9 @@ v1.0 sürümü hazırdır.
 
 ## E) Tez Metni
 
-- [ ] §1-3 Giriş, problem tanımı, literatür (mevcut taslak)
+- [x] §1 Giriş (`thesis/section_01_introduction.md`)
+- [x] §2 Problem tanımı (`thesis/section_02_problem.md`)
+- [x] §3 Literatür taraması (`thesis/section_03_literature.md`)
 - [ ] §4-7 Mimari, tasarım kararları, tool sistemi
 - [ ] §8-9 Anti-halüsinasyon (3 katman), ReAct + hibrit orchestrator
 - [ ] §10 Implementation detayları (Odoo 19 + OWL 2 + Ollama)

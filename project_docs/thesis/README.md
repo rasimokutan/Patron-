@@ -6,15 +6,19 @@ biçim uyarlaması gerekir.
 
 | Dosya | Tezdeki Karşılığı | Durum |
 |-------|-------------------|-------|
+| `section_01_introduction.md` | §1 Giriş | Hazır |
+| `section_02_problem.md` | §2 Problem Tanımı | Hazır |
+| `section_03_literature.md` | §3 Literatür Taraması (atıflar dahil) | Hazır |
 | `architecture.md` | §4 Mimari + §10 Implementation diyagramları (6 Mermaid) | Hazır |
 | `appendix_a_tools.md` | Ek A — Tool Kataloğu (17 tool) | Hazır |
 | `section_13_limitations.md` | §13 Sınırlamalar ve Gelecek Çalışmalar | Hazır |
 | `section_14_contributions.md` | §14 Akademik Katkılar | Hazır |
 
 ## Eksik (sonraki seanslarda)
-- §1-3 Giriş, Problem Tanımı, Literatür → mevcut tez taslağında
+- §5-9 Veri modeli, güvenlik, tool sistemi, orchestrator, anti-halüsinasyon detay
 - §11 Kullanım Senaryoları → ekran görüntüsü çekimi sonrası
 - §12 Sistem Değerlendirmesi → eval koşumu sonrası `evaluation.md`'den
+- §15 Sonuç
 
 ## Mermaid Render
 GitHub doğal render eder. PDF için:
