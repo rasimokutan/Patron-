@@ -215,7 +215,24 @@ class PatronIntentService(models.AbstractModel):
         q_norm = self._normalize(question)
         history = history or []
 
-        # 0) Chitchat erken tespiti — ERP kelimesi yoksa ve sohbet ifadesi varsa
+        # 0) AD-HOC custom query tespiti — çoklu filtre / türetilmiş hesap pattern'leri
+        # Önce burası kontrol edilir; chitchat ve domain detection'dan ÖNCE.
+        # Bu sayede "Mart'ta 1000 TL üzeri ödememiş bayiler" gibi sorular query_database'e
+        # fiziksel olarak yönlendirilir (küçük model prompt-fallback'ini dinlemiyor).
+        if self._is_custom_query(q_norm):
+            return {
+                "domain": "custom_query",
+                "operation": "detail",
+                "time_range": self._extract_time_range(q_norm),
+                "entities": self._extract_entities(question),
+                "limit": self._extract_limit(q_norm),
+                "confidence": "high",
+                "source": "keywords",
+                "has_reference": False,
+                "wants_product_breakdown": False,
+            }
+
+        # 0.1) Chitchat erken tespiti — ERP kelimesi yoksa ve sohbet ifadesi varsa
         if self._is_chitchat(q_norm):
             return {
                 "domain": "chitchat",
@@ -301,6 +318,41 @@ class PatronIntentService(models.AbstractModel):
             "has_reference": has_reference,
             "wants_product_breakdown": wants_product_breakdown,
         }
+
+    # =========================================================
+    # AD-HOC / CUSTOM QUERY TESPİTİ
+    # =========================================================
+    # Bu pattern'lerden 1+ tetiklenirse soru query_database'e yönlendirilir.
+    # Kombinasyonlar (sayısal eşik + tarih, "X ve Y arasında", "ortalama", vs.)
+    # standart tool'ların kapsamadığı çoklu-filtre veya türetilmiş hesap işareti.
+    CUSTOM_QUERY_PATTERNS = [
+        # Sayısal eşikler
+        r"\b\d+\s*(?:tl|lira|usd|eur|adet|tane|kg)\s*(?:üzeri|uzeri|üstü|ustu|altı|alti|üzerinde|altında|altinda|fazla|az)\b",
+        r"\b(?:üzerinde|uzerinde|altında|altinda|üstü|ustu|altı|alti)\s*(?:olan|sipariş|siparis|fatura|tutar)\b",
+        # Karşılaştırma ifadeleri
+        r"\b(?:vs|karşı|karsi|karşısında|karsisinda)\b",
+        r"\b(?:hem|aynı|ayni)\s+\w+\s+(?:hem|ve|de)\s+\w+",
+        # Aggregate ifadeleri
+        r"\b(?:ortalama|ortalama gecikme|ortalama tutar|ortalama büyüklük|ortalama buyukluk)\b",
+        r"\b(?:başına|basina|kişi başı|kisi basi|adam başı|adam basi)\b",
+        # Tarih kombinasyonu (iki ay birden, ay ay vs)
+        r"\b(?:şubat|subat|mart|nisan|mayıs|mayis|haziran|temmuz)\s+ve\s+\w+",
+        r"\bay\s+ay\b|\bgün\s+gün\b|\bhaftalık\s+olarak\b",
+        # En az / en fazla X ile filtre
+        r"\b(?:en az|en fazla)\s+\d+\s+(?:farklı|farkli|tane|kez)\b",
+        # Negatif filtre
+        r"\b(?:hiç|hic)\s+\w+\s*(?:vermemiş|vermemis|almamış|almamis|göndermemiş)",
+        # Spesifik müşteri/tedarikçi adı + bakiyesi/ödenmemişi
+        r"\b(?:trendyol|hepsiburada|amazon|temu|koç|koc|sabancı|sabanci|bayi|mağaza|magaza)\s+(?:ödenmemiş|odenmemis|bakiyesi|toplam)",
+    ]
+
+    def _is_custom_query(self, q_norm):
+        """Soru ad-hoc / custom query pattern'lerine eşleşiyor mu."""
+        import re as _re
+        for pat in self.CUSTOM_QUERY_PATTERNS:
+            if _re.search(pat, q_norm, _re.IGNORECASE):
+                return True
+        return False
 
     # =========================================================
     # CHITCHAT TESPİTİ

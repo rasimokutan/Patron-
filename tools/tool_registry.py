@@ -104,6 +104,11 @@ class PatronToolRegistry(models.AbstractModel):
         "export": [
             "export_to_excel", "export_to_pdf",
         ],
+        # Ad-hoc / türetilmiş sorular için sadece query_database
+        # (intent service _is_custom_query pattern'leri ile yönlendirir)
+        "custom_query": [
+            "query_database",
+        ],
     }
 
     # -----------------------------------------------------------

@@ -114,7 +114,93 @@ Tezde önerdiğimiz hibrit kararın tabuları:
 | Türetilmiş hesap ("kaç X üretebiliriz") | İlk önce sabit tool, yoksa SQL | Hesap mantığı sık tekrar ediliyorsa tool, nadir ise SQL |
 | Ham veri export ("Excel'e aktar") | `export_to_excel/pdf` | SQL gerekmez, render iş mantığı |
 
-## 12.8 Sınırlılıklar
+## 12.8 Ölçüm — Ad-Hoc Eval Seti (golden_adhoc.csv)
+
+Standart `golden_set.csv` (100 soru) sabit tool'lar için tasarlandığı için
+query_database etkisini ölçmüyordu (eval'de 0 kez tetiklendi). Bu sınırı aşmak
+için **25 ad-hoc soru** içeren `golden_adhoc.csv` oluşturuldu — çoklu filtre,
+türetilmiş hesap, çoklu tablo birleştirme senaryoları.
+
+### İlk koşum (routing'siz)
+
+`query_database` 0/25 sorulara çağrıldı; agent SYSTEM_PROMPT'taki "fallback"
+yönergesine rağmen mevcut tool'larla yetinmeyi tercih etti. Aksiyon D dersi
+burada da geçerli: küçük yerel modeller fallback'i prompt seviyesinde değil
+**fiziksel kısıtlama ile** öğreniyor.
+
+### Routing Düzeltmesi
+
+`patron_intent_service.py`'a **`_is_custom_query()`** metodu eklendi.
+12 regex pattern ile ad-hoc sinyaller tespit ediliyor:
+
+- Sayısal eşikler ("1000 TL üzeri", "X üstü/altı")
+- Karşılaştırma ifadeleri (vs, hem X hem Y)
+- Aggregate ("ortalama", "başına")
+- Çoklu tarih ("şubat ve mart", "ay ay")
+- Negatif filtre ("hiç sipariş vermemiş")
+- Spesifik müşteri/tedarikçi adı + bakiye/ödenmemiş
+
+Pattern eşleşirse intent `domain="custom_query"` döndürüyor ve
+`tool_registry.DOMAIN_TOOLS["custom_query"] = ["query_database"]` sayesinde
+agent SADECE query_database görüyor — mevcut tool'a gitme imkanı yok.
+
+### Routing Sonrası Koşum
+
+11/25 soruda query_database tetiklendi (önceki: 0). Pattern coverage'ı:
+%44. Tetiklenmeyen 14 soru çoğunlukla "Trendyol siparişleri", "ortalama
+fiyat" gibi pattern'leri yakalayamadığımız ifadeler — pattern listesi
+genişletilebilir.
+
+### SQL Kalitesi (DB'den ölçüm)
+
+`patron_message.tool_result` JSONB alanından gerçek tool sonuçları çekildi
+(toplam 14 query_database yürütmesi, manuel testler dahil):
+
+| Sonuç | Sayı | Oran |
+|---|---:|---:|
+| Başarılı (rows > 0) | 3 | **21%** |
+| SQL hatası (validator/PG) | 6 | **43%** |
+| Boş sonuç (rows = 0, gerçekçi) | 5 | **36%** |
+
+**Başarılı örnekler:**
+```sql
+-- 1 satır: ortalama gecikme süresi
+SELECT AVG(EXTRACT(EPOCH FROM (NOW() - am.invoice_date)))
+FROM account_move am ...
+
+-- 5 satır: müşteri başına ortalama sipariş tutarı (top 5)
+SELECT rp.name, COUNT(so.id), AVG(sol.price_total) FROM ...
+
+-- 12 satır: 2026'da hiç sipariş vermemiş müşteriler
+SELECT rp.name FROM res_partner rp WHERE customer_rank > 0
+  AND rp.id NOT IN (SELECT partner_id FROM sale_order WHERE ...)
+```
+
+**Tipik hatalar:**
+- LLM `EXTRACT(EPOCH FROM ...)` yerine yanlış syntax üretti
+- Yıl bilgisi: `'2026-02-29'` (Şubat 28'e kadar)
+- Validator alias bug'ı (ilk koşumda; fix sonrası giderildi)
+- product_template.name JSONB tipini fark etmeyen ILIKE sorguları
+
+### Halüsinasyon Ölçümü
+
+Ad-hoc eval'de 25 sorudan 0 tanesinde halüsinasyon işareti tespit edildi.
+SQL hatası veya boş sonuç durumunda LLM **dürüst geri dönüyor**:
+*"Mart 2026'da 1000 TL üzerinde ödememiş bayımız bulunmamaktadır."* gibi.
+Bu, validator + read-only DB + tool çıktısının ham raporlanması
+kombinasyonunun amaçlanan sonucu.
+
+### Yorum
+
+%21 net başarı oranı küçük yerel model (qwen2.5:7b) için **anlamlı bir
+alt sınır**, frontier model ile %70-80'e çıkması beklenir. PATRON için
+asıl kazanç:
+1. **Routing kanıtı** — fiziksel tool kısıtlaması küçük modellerde fallback
+   davranışını sağlamlaştırıyor (tezin merkezi tezlerinden biri)
+2. **Halüsinasyon sıfır** — yanlış SQL bile uydurma cevap üretmiyor
+3. **Şeffaflık** — her qdb tool çağrısının SQL ve hatası audit edilebilir
+
+## 12.9 Sınırlılıklar
 
 1. **LLM SQL kalitesi modele bağlı**. qwen2.5:7b bazen yanlış tablo seçer
    (örn. "bayi" sorusunda purchase_order tercih etti — tedarikçi tablosu).

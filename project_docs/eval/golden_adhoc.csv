@@ -1,0 +1,26 @@
+id,question,expected_intent,expected_tool,notes
+A1,Mart 2026'da 1000 TL üzerinde sipariş veren ve hala faturasını ödememiş bayiler hangileri?,custom_query,query_database,multi-filter
+A2,Şubat ve Mart aylarında satılan toplam Basic T-Shirt adedini ay ay ver,custom_query,query_database,month-grouped
+A3,Hangi ürünlerin son 30 günde stok devir hızı en yüksek 5 tanesi?,custom_query,query_database,top-n-derived
+A4,Ödememiş faturası olan müşterilerimizin ortalama gecikme süresi kaç gün?,custom_query,query_database,aggregate-avg
+A5,Penye Kumaş hammaddesinden son 4 ayda ne kadar tükettik üretimde?,custom_query,query_database,bom-consumption
+A6,Bayi başına ortalama sipariş büyüklüğü nedir Şubat-Nisan arasında?,custom_query,query_database,avg-per-partner
+A7,Trendyol siparişlerinin toplam tutarı 2026 yılında ne kadar?,custom_query,query_database,partner-filter-year
+A8,En yüksek 3 müşteri ciroya göre toplam ödedikleri tutar nedir?,custom_query,query_database,top3-with-payment
+A9,Geçen ay 50000 TL üzeri sipariş veren müşteriler kaç tane?,custom_query,query_database,count-with-threshold
+A10,Hangi ürünlerin standard_price (maliyet) üzerinde liste fiyatı yüzde 50 fazla satıyor?,custom_query,query_database,margin-derived
+A11,Ödenmemiş faturalardan en yüksek 5'i hangi müşterilere ait?,custom_query,query_database,top-n-by-residual
+A12,Tedarikçilerimize en çok hangi hammadde için ödeme yaptık 2026'da?,custom_query,query_database,supplier-by-product
+A13,Üretim emri sayısı ay bazında nasıl değişti son 4 ayda?,custom_query,query_database,time-series-mrp
+A14,Hangi günlerde en çok sipariş geldi son 30 günde top 5,custom_query,query_database,daily-ranking
+A15,Bayi siparişlerinin toplam tutarı vs mağaza siparişlerinin toplam tutarı,custom_query,query_database,segment-comparison
+A16,Müşteri ve sipariş sayısı ile ortalama sipariş tutarı en yüksek 5 müşteri,custom_query,query_database,multi-aggregate
+A17,Şubat'ta en az 3 farklı ürün satın almış bayiler,custom_query,query_database,distinct-count-having
+A18,Polo Yaka T-Shirt için ortalama satış fiyatı kaç TL,custom_query,query_database,avg-product-price
+A19,2026 yılında hiç sipariş vermemiş kayıtlı müşteriler hangileri,custom_query,query_database,not-exists
+A20,Stoğu 500 birim altında olan hammaddeler ve miktarları,custom_query,query_database,filter-low-stock
+A21,Polo Düğmesi ve Yaka Etiketi stoklarının toplam değeri (birim fiyat × adet),custom_query,query_database,multi-product-valuation
+A22,Aynı müşteriden hem Mart hem Nisan'da sipariş alındı mı kim hangi ürünü aldı,custom_query,query_database,intersection
+A23,Ortalama fatura tutarı Şubat-Mayıs arasında nasıl değişti ay ay,custom_query,query_database,avg-monthly-trend
+A24,En çok satan ürünün toplam üretim miktarı kaç adet,custom_query,query_database,join-sales-mrp
+A25,Sabancı Tekstil müşterisinin ödenmemiş bakiyesi ne kadar,custom_query,query_database,specific-partner-balance

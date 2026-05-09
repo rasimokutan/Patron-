@@ -292,6 +292,8 @@ class PatronAgent(models.AbstractModel):
         ("mrp", "ranking"):       "get_production_capacity (kapasite/dar boğaz)",
         ("stock", "ranking"):     "get_stock_levels veya 'kaç X üretebiliriz' için get_production_capacity",
         ("export", "other"):      "export_to_excel veya export_to_pdf",
+        ("custom_query", "detail"): "query_database (mutlaka bu tool — ad-hoc/türetilmiş sorgu)",
+        ("custom_query", "other"):  "query_database (mutlaka bu tool — ad-hoc/türetilmiş sorgu)",
     }
 
     @api.model
