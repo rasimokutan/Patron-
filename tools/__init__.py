@@ -22,6 +22,7 @@ from . import get_overdue_invoices
 from . import get_production_pipeline
 from . import get_bom
 from . import get_production_capacity
+from . import query_database
 from . import get_product_margin
 from . import get_inventory_valuation
 from . import get_partner_360

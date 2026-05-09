@@ -55,7 +55,11 @@ class PatronAgent(models.AbstractModel):
         "6) ÇOK ÖNEMLİ: Bir tool çalıştığında gelen sonuç soruyu yanıtlıyorsa HEMEN nihai "
         "cevabını ver — ardarda başka tool çağırma. Aynı veriyi tekrar sorgulayan tool çağrıları YASAK. "
         "Kullanıcı 'detayını ver', 'farklı kır' gibi yeni bir şey isterse o zaman ek tool çağır.\n"
-        "7) Hiçbir durumda boş cevap verme — en azından ne olduğunu ve neye baktığını anlat."
+        "7) Hiçbir durumda boş cevap verme — en azından ne olduğunu ve neye baktığını anlat.\n"
+        "8) FALLBACK: Listedeki spesifik tool'lar soruyu kapsamıyorsa son çare olarak "
+        "query_database tool'unu kullan. Bu tool ad-hoc, türetilmiş veya birden fazla "
+        "tabloyu birleştiren özel soruları SQL üreterek çözer. Mevcut bir tool yeterliyse "
+        "ASLA query_database tercih etme — sadece kapsam dışı kaldığında."
     )
 
     # =========================================================

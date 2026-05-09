@@ -35,6 +35,7 @@ class PatronToolRegistry(models.AbstractModel):
         "get_production_pipeline": "patron.tool.get_production_pipeline",
         "get_bom": "patron.tool.get_bom",
         "get_production_capacity": "patron.tool.get_production_capacity",
+        "query_database": "patron.tool.query_database",
         "get_product_margin": "patron.tool.get_product_margin",
         "get_inventory_valuation": "patron.tool.get_inventory_valuation",
         "get_partner_360": "patron.tool.get_partner_360",
@@ -59,6 +60,10 @@ class PatronToolRegistry(models.AbstractModel):
         "export_to_excel": "patron.tool.export_to_excel",
         "export_to_pdf": "patron.tool.export_to_pdf",
     }
+
+    # Tüm domain'lerde fallback olarak sunulan tool'lar.
+    # query_database ad-hoc/türetilmiş soruları yakalamak için her listede yer alır.
+    UNIVERSAL_FALLBACK_TOOLS = ["query_database"]
 
     # Domain -> bu domain'de geçerli tool isimleri
     # Cross-cutting tool'lar (compare_periods, get_partner_360) birden fazla domain'de.
@@ -132,8 +137,12 @@ class PatronToolRegistry(models.AbstractModel):
         allowed = self.DOMAIN_TOOLS.get(domain)
         if not allowed:
             return self.get_all_schemas()
+        # Her domain'e universal fallback tool'larını ekle (ad-hoc sorular için)
+        full_list = list(allowed) + [
+            t for t in self.UNIVERSAL_FALLBACK_TOOLS if t not in allowed
+        ]
         schemas = []
-        for tool_name in allowed:
+        for tool_name in full_list:
             model_name = self.KNOWN_TOOLS.get(tool_name)
             if not model_name:
                 continue
