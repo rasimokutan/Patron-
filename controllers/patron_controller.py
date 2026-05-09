@@ -110,23 +110,29 @@ class PatronController(http.Controller):
         session_token = (session_token or str(uuid.uuid4()))[:64]
         started = time.time()
 
-        # ---- AGENT PATH ----
-        if use_agent is True or use_agent == "true" or use_agent == "1":
-            return self._ask_via_agent(question, session_token, conversation_id, started)
-
-        # ---- HYBRID: chitchat hariç her şey agent'a ----
-        if use_agent == "auto" or use_agent == "hybrid":
+        # ---- ÖNCE chitchat tespiti — agent ve auto modda da fast path'e zorla ----
+        # Aksi halde agent geçmiş tool çıktılarını gerekmediği halde tekrar çağırıyor
+        # ve "nasılsın" gibi sosyal sorulara önceki grafiği geri döndürüyor.
+        pre_chitchat = False
+        if use_agent in (True, "true", "1", "auto", "hybrid"):
             try:
                 history_h = self._recent_history(session_token, limit=6)
                 pre_intent = request.env["patron.intent.service"].detect(
                     question, history=history_h
                 )
-                domain = (pre_intent.get("domain") or "unknown").lower()
+                pre_domain = (pre_intent.get("domain") or "").lower()
+                pre_chitchat = (pre_domain == "chitchat")
             except Exception:
-                domain = "unknown"
-            if domain != "chitchat":
-                return self._ask_via_agent(question, session_token, conversation_id, started)
-            # chitchat → aşağıdaki fast path'e düşer
+                pre_chitchat = False
+
+        # ---- AGENT PATH (chitchat değilse) ----
+        if (use_agent is True or use_agent == "true" or use_agent == "1") and not pre_chitchat:
+            return self._ask_via_agent(question, session_token, conversation_id, started)
+
+        # ---- HYBRID: chitchat hariç her şey agent'a ----
+        if (use_agent == "auto" or use_agent == "hybrid") and not pre_chitchat:
+            return self._ask_via_agent(question, session_token, conversation_id, started)
+        # chitchat → aşağıdaki fast path'e düşer
 
         env = request.env
         intent_service = env["patron.intent.service"]
@@ -498,6 +504,18 @@ class PatronController(http.Controller):
         env = request.env
         Msg = env["patron.message"]
 
+        # Observability: agent çağrısından önce intent'i tespit et ve response'a ekle.
+        # Böylece eval/log sistemleri agent path'te de hangi domain/operation
+        # algılandığını görebilir.
+        pre_intent_payload = {}
+        try:
+            history_for_intent = self._recent_history(session_token, limit=6)
+            pre_intent_payload = env["patron.intent.service"].detect(
+                question, history=history_for_intent
+            ) or {}
+        except Exception:
+            pre_intent_payload = {}
+
         # Aynı session_token için varsa konuşmayı tekrar kullan
         if not conversation_id and session_token:
             conv = env["patron.conversation"].search(
@@ -570,6 +588,7 @@ class PatronController(http.Controller):
             "model": result.get("model"),
             "duration_ms": result.get("total_latency_ms") or int((time.time() - started) * 1000),
             "via": "agent",
+            "intent": pre_intent_payload,
         })
 
     # =========================================================

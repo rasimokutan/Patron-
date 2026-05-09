@@ -45,26 +45,70 @@ class PatronIntentService(models.AbstractModel):
     # =========================================================
     DOMAIN_KEYWORDS = {
         "sales": [
-            "satış", "satis", "sipariş", "siparis", "müşteri", "musteri",
-            "ciro", "gelir", "satılan", "satilan", "sattığım", "sattigim",
-            "sale", "sales", "order",
+            "satış", "satis", "satışı", "satisi", "satışlar", "satislar",
+            "sipariş", "siparis", "siparişi", "siparisi", "siparişler", "siparisler",
+            "müşteri", "musteri", "müşteriler", "musteriler", "müşterimiz", "musterimiz",
+            "ciro", "ciroyu", "cirom", "ciromuz", "cirosu", "cirolar",
+            "gelir", "geliri", "gelirler",
+            "satılan", "satilan", "sattığım", "sattigim", "sattığımız", "sattigimiz",
+            "sattık", "sattik", "satan", "satıyor", "satiyor", "satıyoruz", "satiyoruz",
+            "satılıyor", "satiliyor", "satılır", "satilir",
+            "kazand", "kazandık", "kazandik", "kazand", "kazandıran", "kazandiran",
+            "alıcı", "alici", "alıcılar", "alicilar", "bayi", "bayiler",
+            "popüler", "populer", "popular",
+            "performans", "performansı", "performansi",
+            "sale", "sales", "order", "orders",
         ],
         "purchase": [
-            "satın alma", "satin alma", "alım", "alim", "tedarikçi", "tedarikci",
-            "tedarik", "purchase", "supplier",
+            "satın alma", "satin alma", "satın aldı", "satin aldi", "satın aldık", "satin aldik",
+            "alım", "alim", "alımlar", "alimlar", "alındı", "alindi",
+            "tedarikçi", "tedarikci", "tedarikçiler", "tedarikciler",
+            "tedarik", "tedariği", "tedarigi",
+            "purchase", "purchases", "supplier", "suppliers",
         ],
         "stock": [
-            "stok", "envanter", "depo", "miktar", "ambar", "kalan", "mevcut",
+            "stok", "stoğu", "stogu", "stoğa", "stoga", "stokta", "stoklar", "stoğumuz", "stogumuz",
+            "envanter", "envanteri", "envanteriz",
+            "depo", "depoda", "deposu", "depolar",
+            "miktar", "miktarı", "miktari",
+            "ambar", "ambarda", "ambarı", "ambari",
+            "kalan", "kalanı", "kalani",
+            "mevcut", "mevcudu", "mevcudumuz",
+            "eşik", "esik", "kritik",
             "stock", "inventory", "warehouse",
         ],
         "accounting": [
-            "fatura", "tahsilat", "ödeme", "odeme", "borç", "borc", "alacak",
-            "muhasebe", "mali", "kar", "zarar", "gelir tablosu", "nakit",
-            "invoice", "payment",
+            "fatura", "faturası", "faturasi", "faturalar", "faturaları", "faturalari",
+            "tahsilat", "tahsil",
+            "ödeme", "odeme", "ödedi", "odedi", "ödedik", "odedik", "ödenen", "odenen",
+            "ödenmemiş", "odenmemis", "ödenmedi", "odenmedi",
+            "borç", "borc", "borcu", "borcumuz", "borçlu", "borclu",
+            "alacak", "alacağı", "alacagi", "alacaklar", "alacaklarımız", "alacaklarimiz",
+            "muhasebe", "mali",
+            "kar", "kâr", "kazanç", "kazanc", "zarar",
+            "gelir tablosu", "nakit", "nakit akışı", "nakit akisi",
+            "vade", "vadesi", "vadesi geçmiş", "vadesi gecmis", "geciken",
+            "gider", "giderler", "giderlerimiz",
+            "invoice", "invoices", "payment", "payments",
         ],
         "mrp": [
-            "üretim", "uretim", "imalat", "iş emri", "is emri", "fason", "montaj",
+            "üretim", "uretim", "üretimi", "uretimi", "üretildi", "uretildi",
+            "üretilen", "uretilen", "üretiyor", "uretiyor",
+            "üretebilir", "uretebilir", "üretebiliriz", "uretebiliriz",
+            "üretelim", "uretelim", "üretebilirim", "uretebilirim",
+            "kaç tane üret", "kac tane uret", "kaç adet üret", "kac adet uret",
+            "kapasite", "kapasitesi", "üretim kapasitesi", "uretim kapasitesi",
+            "imalat", "imalatçı", "imalatci",
+            "iş emri", "is emri", "üretim emri", "uretim emri",
+            "fason", "montaj",
+            "bom", "reçete", "recete", "reçetesi", "recetesi",
+            "tişört", "tisort", "t-shirt", "tshirt",
             "production", "manufacturing",
+        ],
+        "export": [
+            "excel", "xlsx", "csv", "pdf", "rapor olarak",
+            "indir", "indirilebilir", "indirebilir",
+            "export", "aktar", "dışa aktar", "disa aktar",
         ],
     }
 
@@ -278,26 +322,46 @@ class PatronIntentService(models.AbstractModel):
         if not q_norm or len(q_norm) < 2:
             return True
 
-        # 3) Chitchat keyword listesinde direkt eşleşme
-        for w in self.CHITCHAT_KEYWORDS:
+        # 3) Ek ERP sinyali: ürün/iş ipuçlu kelimeler ("ürün", "fatura", "depo" vb.)
+        #    DOMAIN_KEYWORDS dışında kalan ama net ERP bağlamı taşıyan kelimeler.
+        erp_signal_words = [
+            "urun", "ürün", "ürüne", "urune", "ürünler", "urunler",
+            "tutar", "tutari", "tutarı", "toplam", "toplami", "toplamı",
+        ]
+        for w in erp_signal_words:
             if self._normalize(w) in q_norm:
-                return True
+                return False
 
-        # 4) Özel ERP kalıbı yoksa (rakam + tarih ifadesi + alan kelimesi) sohbet varsay
-        #    Yani ERP kelimesi YOKSA ve açık bir sayısal sorgu değilse → chitchat.
-        has_numeric_query = bool(re.search(r"\b\d{2,}\b", q_norm))  # 2+ haneli sayı
-        has_date_word = any(
+        # 4) Chitchat keyword listesinde eşleşme — KISA kelimeler için word-boundary,
+        #    uzun kelimeler için substring. Kısa "ok", "var", "yok", "evet" gibi sözler
+        #    ERP kelimelerinin (çok, stok, var olan) içine kayar; bunları kelime
+        #    sınırı ile eşleştirmemiz şart.
+        for w in self.CHITCHAT_KEYWORDS:
+            wn = self._normalize(w)
+            if not wn:
+                continue
+            if len(wn) <= 4:
+                # Word-boundary tabanlı eşleşme (Türkçe karakterler normalize edildi)
+                if re.search(r"\b" + re.escape(wn) + r"\b", q_norm):
+                    return True
+            else:
+                if wn in q_norm:
+                    return True
+
+        # 5) Hala karar verilmediyse: rakam + ERP-bağlamı varsa chitchat değil.
+        has_numeric_query = bool(re.search(r"\b\d+\b", q_norm))  # herhangi rakam
+        has_topic_word = any(
             w in q_norm for w in [
-                "ayda", "yilda", "yılda", "gunde", "günde", "ciro", "tutar",
-                "fatura", "tedarikci", "tedarikçi", "urun", "ürün", "musteri",
-                "müşteri", "stok", "depo",
+                "ayda", "yilda", "yılda", "gunde", "günde",
+                "tedarikci", "tedarikçi", "urun", "ürün", "musteri", "müşteri",
+                "fatura", "stok", "depo", "ciro", "tutar",
             ]
         )
-        if not (has_numeric_query and has_date_word):
-            # ERP keyword yok + net bir ERP sorgu sinyali de yok → chitchat
-            return True
+        if has_numeric_query and has_topic_word:
+            return False
 
-        return False
+        # 6) Hiçbir ERP sinyali yok → chitchat
+        return True
 
     # =========================================================
     # REFERANS TESPİTİ

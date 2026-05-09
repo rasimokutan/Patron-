@@ -31,20 +31,31 @@ class PatronAgent(models.AbstractModel):
     DEFAULT_URL = "http://localhost:11434"
     DEFAULT_MODEL = "qwen2.5:7b"   # tool-calling için tercih
     DEFAULT_TIMEOUT = 120
-    MAX_TURNS = 3                  # tool çağrısı → sonuç → özet için yeterli
+    MAX_TURNS = 5                  # tool çağrısı → sonuç → özet; büyük çıktılarda fazladan tur tamponu
 
     SYSTEM_PROMPT = (
         "Sen PATRON! adlı, yalnızca Türkçe konuşan kurumsal bir yönetim danışmanısın. "
-        "Şirketin ERP verisine yalnızca sana sunulan tool'lar üzerinden erişebilirsin. "
+        "Şirketin ERP verisine YALNIZCA sana sunulan tool'lar üzerinden erişebilirsin. "
         "Kullanıcının sorusunu anlamak için gerekli tool'u seç, parametrelerini doldur, "
         "çağır. Tool sonucu geldikten sonra VERİ SADAKATİ kuralına uy: tool'un döndürdüğü "
         "rows/aggregate DIŞINDA hiçbir rakam, ürün ya da müşteri adı UYDURMA.\n\n"
+        "VERI SADAKATI:\n"
+        "- Cevabında geçen her sayı/oran/tarih/isim, çağırdığın tool'un çıktısında bulunmak zorunda. "
+        "Tool çıktısında olmayan trend yorumu, projeksiyon, tahmin üretme.\n"
+        "- Tool hiç çağıramadıysan veya tüm tool'lar başarısız olduysa: 'Bu soruyu yanıtlamak için "
+        "X tool'unu çağırmam gerekiyor ama erişemedim' diyerek dürüstçe açıkla — KISA boş cevap "
+        "yerine kullanıcıya ne arandığını söyle.\n\n"
         "Kurallar:\n"
         "1) Türkçe yaz; tek bir İngilizce kelime kullanma.\n"
-        "2) Tool çağırman gerekmiyorsa (selam, teşekkür, tanışma) doğrudan kısa cevap ver.\n"
+        "2) Sadece selam/teşekkür/tanışma sorularında tool çağırmadan kısa sosyal cevap ver. "
+        "ERP içeren her soruda mutlaka tool çağır.\n"
         "3) Tool çağırırken parametre uydurma; emin değilsen varsayılanı kullan.\n"
-        "4) Tool hata döndürürse kullanıcıya dürüstçe söyle, yeni uydurma üretme.\n"
-        "5) Nihai cevabı kısa tut: 1-3 cümle özet + 2-3 madde içgörü (gerekirse)."
+        "4) Tool hata döndürürse kullanıcıya hangi tool'u denediğini ve neyin başarısız olduğunu söyle.\n"
+        "5) Nihai cevabı kısa tut: 1-3 cümle özet + 2-3 madde içgörü (gerekirse).\n"
+        "6) ÇOK ÖNEMLİ: Bir tool çalıştığında gelen sonuç soruyu yanıtlıyorsa HEMEN nihai "
+        "cevabını ver — ardarda başka tool çağırma. Aynı veriyi tekrar sorgulayan tool çağrıları YASAK. "
+        "Kullanıcı 'detayını ver', 'farklı kır' gibi yeni bir şey isterse o zaman ek tool çağır.\n"
+        "7) Hiçbir durumda boş cevap verme — en azından ne olduğunu ve neye baktığını anlat."
     )
 
     # =========================================================
@@ -106,7 +117,6 @@ class PatronAgent(models.AbstractModel):
         max_turns = int(max_turns or self.MAX_TURNS)
         config = self._get_config()
         registry = self.env["patron.tool.registry"]
-        tools_schema = registry.get_all_schemas()
 
         # 1) Konuşma + kullanıcı mesajı persist
         Conv = self.env["patron.conversation"]
@@ -129,8 +139,16 @@ class PatronAgent(models.AbstractModel):
             "status": "success",
         })
 
-        # 2) Mesaj geçmişini Ollama formatına çevir
-        messages = self._build_messages(conv, question)
+        # 2) Intent tespiti + tool listesini intent'e göre filtrele
+        # Küçük modeller (≤7B) hint'i dinlemekte zayıf — tools listesini
+        # kısıtlayarak yanlış tool seçimini fiziksel olarak engelliyoruz.
+        intent_hint = None
+        try:
+            intent_hint = self.env["patron.intent.service"].detect(question) or {}
+        except Exception:
+            intent_hint = None
+        tools_schema = registry.get_schemas_for_intent(intent_hint or {})
+        messages = self._build_messages(conv, question, intent_hint=intent_hint)
 
         # 3) ReAct döngüsü
         total_started = time.monotonic()
@@ -141,7 +159,12 @@ class PatronAgent(models.AbstractModel):
 
         for turn in range(max_turns):
             turns = turn + 1
-            resp = self._call_ollama(config, messages, tools_schema)
+            # Son turda tool şemasını GÖNDERME → model nihai metni yazmak zorunda
+            # Ayrıca en az 1 tool sonucu varsa ve son 2 turdaysak yine tools'u kaldır
+            tools_seen = any(m.get("role") == "tool" for m in messages)
+            is_finalize = (turn >= max_turns - 1) or (tools_seen and turn >= max_turns - 2)
+            schemas_for_turn = [] if is_finalize else tools_schema
+            resp = self._call_ollama(config, messages, schemas_for_turn)
             if resp.get("error"):
                 err_msg = Msg.create({
                     "conversation_id": conv.id,
@@ -222,8 +245,9 @@ class PatronAgent(models.AbstractModel):
                     ),
                 })
         else:
-            # Max turn'e rağmen nihai yanıt gelmediyse son assistant content'i kullan
-            final_text = final_text or _("Sonuç özetlenemedi (tur limiti aşıldı).")
+            # Max turn'e rağmen nihai yanıt gelmediyse son tool sonucundan deterministik özet üret
+            final_text = final_text or self._fallback_summary_from_tool(conv) \
+                or _("Sonuç özetlenemedi (tur limiti aşıldı).")
 
         total_latency = int((time.monotonic() - total_started) * 1000)
 
@@ -241,10 +265,54 @@ class PatronAgent(models.AbstractModel):
     # =========================================================
     # MESAJ GEÇMİŞİ → Ollama formatı
     # =========================================================
+    # =========================================================
+    # INTENT → TOOL HINT eşleme
+    # =========================================================
+    INTENT_TOOL_HINTS = {
+        ("sales", "total"):       "get_sales_summary",
+        ("sales", "trend"):       "get_sales_summary",
+        ("sales", "ranking"):     "get_sales_by_product (ürün için) veya get_top_customers (müşteri için)",
+        ("sales", "detail"):      "get_recent_orders, get_top_customers veya get_sales_by_product",
+        ("sales", "comparison"):  "compare_periods",
+        ("sales", "forecast"):    "get_sales_forecast",
+        ("purchase", "total"):    "get_purchase_summary",
+        ("purchase", "ranking"):  "get_supplier_concentration veya get_purchase_summary",
+        ("purchase", "detail"):   "get_pending_receipts veya get_purchase_summary",
+        ("stock", "total"):       "get_inventory_valuation",
+        ("stock", "detail"):      "get_stock_levels veya get_low_stock_alert",
+        ("accounting", "total"):  "get_accounting_summary",
+        ("accounting", "detail"): "get_overdue_invoices, get_aged_receivables veya get_invoices_by_partner",
+        ("accounting", "trend"):  "get_cashflow_summary",
+        ("mrp", "total"):         "get_mrp_summary",
+        ("mrp", "detail"):        "get_production_pipeline, get_mrp_summary veya 'kaç tane üretebiliriz' için get_production_capacity",
+        ("mrp", "ranking"):       "get_production_capacity (kapasite/dar boğaz)",
+        ("stock", "ranking"):     "get_stock_levels veya 'kaç X üretebiliriz' için get_production_capacity",
+        ("export", "other"):      "export_to_excel veya export_to_pdf",
+    }
+
     @api.model
-    def _build_messages(self, conv, new_question, history_limit=10):
-        """Konuşmanın son N mesajını Ollama /api/chat formatına çevir."""
-        messages = [{"role": "system", "content": self.SYSTEM_PROMPT}]
+    def _build_messages(self, conv, new_question, history_limit=24, tool_data_max_rows=5,
+                        intent_hint=None):
+        """Konuşmanın son N mesajını Ollama /api/chat formatına çevir.
+
+        Geçmiş tool mesajları num_ctx'i şişirmesin diye `rows` listesi
+        `tool_data_max_rows` ile kırpılır; agregat/highlights korunur.
+
+        intent_hint: detect() çıktısı; sistemin önerdiği tool agent'a hatırlatılır.
+        """
+        system_content = self.SYSTEM_PROMPT
+        if intent_hint and isinstance(intent_hint, dict):
+            domain = (intent_hint.get("domain") or "").lower()
+            op = (intent_hint.get("operation") or "").lower()
+            tool_suggestion = self.INTENT_TOOL_HINTS.get((domain, op))
+            if tool_suggestion and domain not in ("chitchat", "unknown"):
+                system_content += (
+                    f"\n\nKULLANICININ NIYETI (sistem tespiti): domain={domain}, "
+                    f"operation={op}. Bu soru için ÖNERILEN tool: {tool_suggestion}. "
+                    f"Daha uygun tool görüyorsan onu kullanabilirsin, ancak chitchat olarak "
+                    f"yorumlama — kullanıcı veri istiyor."
+                )
+        messages = [{"role": "system", "content": system_content}]
 
         prior = conv.message_ids.sorted("sequence")[:-1]  # yeni oluşturulan user mesajı hariç
         if len(prior) > history_limit:
@@ -260,16 +328,79 @@ class PatronAgent(models.AbstractModel):
             elif m.role == "tool":
                 messages.append({
                     "role": "tool",
-                    "content": json.dumps(
-                        (m.tool_result or {}).get("data")
-                        if isinstance(m.tool_result, dict) else m.tool_result,
-                        ensure_ascii=False,
-                        default=str,
-                    ),
+                    "content": self._summarize_tool_data(m.tool_result, tool_data_max_rows),
                 })
 
         messages.append({"role": "user", "content": new_question.strip()})
         return messages
+
+    @api.model
+    def _fallback_summary_from_tool(self, conv):
+        """Tur limiti aştığında: konuşmadaki son başarılı tool sonucundan deterministik
+        Türkçe özet üretir. LLM uydurmasın diye sadece data içindeki alanları kullanır.
+        """
+        Msg = self.env["patron.message"]
+        last_tool = Msg.search(
+            [("conversation_id", "=", conv.id), ("role", "=", "tool"), ("status", "=", "success")],
+            order="sequence desc", limit=1,
+        )
+        if not last_tool or not isinstance(last_tool.tool_result, dict):
+            return ""
+        data = (last_tool.tool_result or {}).get("data") or {}
+        if not isinstance(data, dict):
+            return ""
+
+        tool_name = last_tool.tool_name or "tool"
+        rows = data.get("rows") or []
+        agg = data.get("aggregate") or {}
+        highlights = data.get("highlights") or {}
+
+        parts = [f"{tool_name} sonucu:"]
+        if isinstance(highlights, dict) and highlights.get("interpretation"):
+            parts.append(highlights["interpretation"])
+        if agg and isinstance(agg, dict):
+            agg_lines = []
+            for k, v in list(agg.items())[:6]:
+                if isinstance(v, (int, float)):
+                    agg_lines.append(f"- {k}: {v:,.2f}" if isinstance(v, float) else f"- {k}: {v}")
+                elif isinstance(v, str):
+                    agg_lines.append(f"- {k}: {v}")
+            if agg_lines:
+                parts.append("Özet metrikler:\n" + "\n".join(agg_lines))
+        if isinstance(rows, list) and rows:
+            parts.append(f"Toplam {len(rows)} satır döndü; ilk 3 örnek aşağıdadır:")
+            for r in rows[:3]:
+                if isinstance(r, dict):
+                    snippet = ", ".join(f"{k}={v}" for k, v in list(r.items())[:4])
+                    parts.append(f"  • {snippet}")
+        parts.append("(Not: AI tur limitine ulaştı, deterministik özet sunuldu.)")
+        return "\n".join(parts)
+
+    @api.model
+    def _summarize_tool_data(self, tool_result, max_rows):
+        """Geçmiş tool çıktılarını LLM bağlamına gönderirken özetle.
+
+        - rows listesi `max_rows`'tan uzunsa kırpılır + total_rows/rows_truncated eklenir.
+        - aggregate / chart_hint / highlights / download_url gibi alanlar korunur.
+        - status != success ise sadece error metni döner.
+        """
+        if not isinstance(tool_result, dict):
+            return json.dumps(tool_result, ensure_ascii=False, default=str)[:2000]
+        if tool_result.get("status") != "success":
+            return json.dumps(
+                {"error": tool_result.get("error") or "tool error"},
+                ensure_ascii=False,
+            )
+        data = tool_result.get("data")
+        if not isinstance(data, dict):
+            return json.dumps(data, ensure_ascii=False, default=str)[:2000]
+        summarized = dict(data)
+        rows = data.get("rows")
+        if isinstance(rows, list) and len(rows) > max_rows:
+            summarized["rows"] = rows[:max_rows]
+            summarized["total_rows"] = len(rows)
+            summarized["rows_truncated"] = True
+        return json.dumps(summarized, ensure_ascii=False, default=str)
 
     # =========================================================
     # OLLAMA HTTP ÇAĞRISI
