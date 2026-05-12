@@ -94,6 +94,8 @@ def main() -> int:
     p.add_argument("--limit", type=int, default=0, help="0 = tüm sorular")
     p.add_argument("--timeout", type=int, default=120)
     p.add_argument("--sleep", type=float, default=0.0, help="Sorular arası saniye")
+    p.add_argument("--isolated", action="store_true",
+                   help="Her soru için yeni session_token üret (conversation memory kontaminasyonunu önler)")
     args = p.parse_args()
 
     golden = Path(args.golden)
@@ -108,7 +110,9 @@ def main() -> int:
     auth = authenticate(session, args.url, args.db, args.login, args.password)
     print(f"Giriş başarılı: uid={auth['uid']} kullanıcı={auth.get('username')}")
 
-    session_token = "eval_" + uuid.uuid4().hex[:12]
+    # Default: tüm sorular tek session_token paylaşır (önceki davranış).
+    # --isolated: her soru kendi token'ı; agent conversation memory'sini yeniden kullanamaz.
+    shared_token = "eval_" + uuid.uuid4().hex[:12]
 
     records: list[dict] = []
     with golden.open(encoding="utf-8") as fh:
@@ -124,8 +128,9 @@ def main() -> int:
             question = row.get("question", "").strip()
             if not question:
                 continue
+            token = ("isol_" + uuid.uuid4().hex[:10]) if args.isolated else shared_token
             try:
-                resp = ask(session, args.url, question, args.mode, session_token, args.timeout)
+                resp = ask(session, args.url, question, args.mode, token, args.timeout)
             except Exception as e:
                 resp = {"http_status": -1, "elapsed_ms": 0, "body": {"error": str(e)}}
 

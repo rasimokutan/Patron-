@@ -358,7 +358,58 @@ başarı artışı sağladığını ve halüsinasyon riskini azalttığını gö
 
 Bu sayılar 100 soruluk full eval ile §13'de raporlanacaktır.
 
-### 12.10.5 Sınırlılıklar
+### 12.10.5 Full Eval Sonuçları ve Ölçüm Metodoloji Bulgusu
+
+100-soruluk altın küme üzerinde agent modunda yapılan tam değerlendirme (2026-05-13)
+iki bulgu üretti:
+
+**Sayısal sonuçlar:**
+
+| Metrik | Değer | Not |
+|---|---|---|
+| Cevap üretme | 100/100 | `limit_time_real=600` ayarı sonrası |
+| Chitchat doğru yönetim | 12/12 | Selam, teşekkür, fıkra vs. tool çağırmadan |
+| Tool seçim doğruluğu (naif ölçüm) | 44/82 (%53.7) | Aşağıda açıklanan kontaminasyon nedeniyle yanıltıcı |
+| Latency p50 / p95 | 34s / 95s | qwen2.5:7b agent ReAct |
+
+**Bulgu 1 — Sistem stabilite tıkanıklığı:** İlk eval koşumunda 33/100 başarısız
+göründü; root cause `odoo.conf`'da `limit_time_real` ayarının olmaması, default
+120s timeout'un LLM çağrılarını (sıklıkla 130-200s) ortada kesmesiydi. Bu, ölçüm
+yapabilmek için **mühendislik tabanını sağlam tutmanın** ön koşul olduğuna dair
+somut bir örnek; tez katkısının "üretim seviyesinde güvenli" iddiasının altyapı
+boyutu.
+
+**Bulgu 2 — Eval Methodology Pitfall (Conversation Memory Contamination):**
+Tool seçim doğruluğunda yanlış görünen 38 sorunun **tamamında `tool_calls=[]`**
+oldu — yani agent hiç tool çağırmadı ama cevap üretti. Örnek incelemesi:
+
+| Soru | tool_calls | Cevap içeriği |
+|---|---|---|
+| "Stoğu en çok olan 10 ürün" (Q34) | [] | "Polo Düğmesi 108.287, Yaka Etiketi 49.873..." (gerçek rakamlar) |
+| "Stok kritik seviyede" (Q36) | [] | "Dikiş İpliği 6.119, Penye Kumaş 4.777" (gerçek) |
+| "Ödenmemiş eski faturalar" (Q50) | [] | "Hepsiburada SFAT/2026/00149 52.257 TL..." (gerçek fatura no) |
+
+Aynı soru izole bir session_token ile tekrar çalıştırıldığında (`isolated`
+moduyla), agent `get_stock_levels` tool'unu doğru biçimde çağırdı. Sonuç:
+`run_eval.py` tüm 100 soruyu **tek bir conversation** içinde çalıştırdığı için
+agent, önceki soruların tool sonuçlarını mesaj geçmişinden okuyup yeniden tool
+çağırmadan cevap üretiyor.
+
+Bu, naif "tool selection accuracy" metriğinin **context-aware agent'larda
+yanıltıcı** olduğunu gösterir. Doğru ölçüm iki kuralı gerektirir:
+
+1. **Soru izolasyonu** — her soru için fresh `session_token` (literatürde
+   "stateless eval"). `run_eval.py --isolated` flag'i bunu sağlar.
+2. **Cevap kalitesi metriği** — tool seçim değil, cevabın doğru veri içerip
+   içermediği. Klasik QA evaluation (BLEU, exact match) yerine **structured
+   field extraction matching** uygun.
+
+Bu bulgu sadece bir test artefaktı değil; **konuşma odaklı bir asistanı klasik
+QA benchmark'la ölçmenin teorik sınırına** dair somut bir gözlemdir. Literatürde
+HELM, MMLU gibi stateless benchmark'lar çoklu-tur agent davranışını yakalamada
+yetersizdir; tezdeki PATRON! deneyi bu boşluğu illüstre eder.
+
+### 12.10.6 Sınırlılıklar
 
 1. **JSONB post-processor sadece 2 tabloyu (product_template, product_category) ve
    bilinen kolonları (name, complete_name) kapsıyor**. Yeni JSONB alanı eklenirse

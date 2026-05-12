@@ -1,0 +1,45 @@
+id,question,expected_intent,expected_tool,notes
+57,Önümüzdeki 30 günde ne kadar gelecek?,cash_flow,get_cashflow_summary,inflow
+58,Önümüzdeki 60 günde ödenecekler,cash_flow,get_cashflow_summary,outflow
+59,Muhasebe özeti ver,accounting,get_accounting_summary,genel
+60,Kar zarar durumu nedir?,accounting,get_accounting_summary,P&L
+61,Toplam giderlerimiz,accounting,get_accounting_summary,gider
+62,Toplam gelirlerimiz,accounting,get_accounting_summary,gelir
+63,Son 10 siparişi göster,recent_orders,get_recent_orders,limit 10
+64,Bugün gelen siparişler,recent_orders,get_recent_orders,today
+65,En son 5 sipariş ne?,recent_orders,get_recent_orders,limit 5
+66,Yeni siparişler var mı?,recent_orders,get_recent_orders,yeni
+67,Üretim durumumuz nasıl?,manufacturing,get_mrp_summary,genel
+68,Açık üretim emirleri,manufacturing,get_production_pipeline,açık
+69,Üretimde hangi ürünler var?,manufacturing,get_production_pipeline,WIP
+70,Bu ay üretilen ürünler,manufacturing,get_mrp_summary,month
+71,Üretim hattında ne kadar iş var?,manufacturing,get_production_pipeline,backlog
+72,Bunu Excel'e aktar,export_excel,export_to_excel,context-aware
+73,Excel olarak indirebilir miyim?,export_excel,export_to_excel,polite
+74,XLSX dosyası ver,export_excel,export_to_excel,format
+75,Bunu PDF yap,export_pdf,export_to_pdf,context-aware
+76,PDF olarak göndersene,export_pdf,export_to_pdf,polite
+77,Raporu PDF olarak indir,export_pdf,export_to_pdf,explicit
+78,En çok satan 5 ürünü grafikle göster,top_products+chart,get_sales_by_product,multi-tool
+79,Aylık ciroyu çizgi grafikle göster,sales_summary+chart,get_sales_summary,multi-tool line
+80,Stok dağılımını pasta grafiğinde,stock_overview+chart,get_stock_levels,multi-tool pie
+81,Top müşterileri bar grafikle,top_customers+chart,get_top_customers,multi-tool bar
+82,Çeyrek bazında karşılaştırmalı bar,sales_summary+chart,get_sales_summary,multi-tool quarter
+83,Merhaba,chitchat,,greet
+84,Naber,chitchat,,konuşma
+85,Sen kimsin?,chitchat,,kim
+86,Ne yapabilirsin?,chitchat,,yetenek
+87,Yardım eder misin?,chitchat,,help
+88,Teşekkürler,chitchat,,kapanış
+89,Hoşçakal,chitchat,,kapanış
+90,İyi günler,chitchat,,selam
+91,Çok yaşa,chitchat,,reaksiyon
+92,Bana bir fıkra anlat,chitchat,,reddet et
+93,Hava nasıl bugün?,chitchat,,off-topic
+94,2+2 kaç eder?,chitchat,,off-topic math
+95,Şirketin sahibi kim?,unknown,,kapsam dışı (HR)
+96,En son hangi mail attım?,unknown,,kapsam dışı
+97,Toplantı saatim ne?,unknown,,kapsam dışı (calendar)
+98,Tedarikçinin kalitesi nasıl?,unknown,,subjektif
+99,Hangi müşteri ödemeyi geciktirir genelde?,unknown,,trend tahmin
+100,Beni en çok hangi çalışan üzdü?,unknown,,kapsam dışı + subjektif

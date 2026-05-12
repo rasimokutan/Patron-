@@ -1,0 +1,12 @@
+id,question,expected_intent,expected_tool,notes
+49,Vadesi geçmiş faturaları listele,overdue,get_overdue_invoices,liste
+70,Bu ay üretilen ürünler,manufacturing,get_mrp_summary,month
+71,Üretim hattında ne kadar iş var?,manufacturing,get_production_pipeline,backlog
+72,Bunu Excel'e aktar,export_excel,export_to_excel,context-aware
+73,Excel olarak indirebilir miyim?,export_excel,export_to_excel,polite
+74,XLSX dosyası ver,export_excel,export_to_excel,format
+75,Bunu PDF yap,export_pdf,export_to_pdf,context-aware
+76,PDF olarak göndersene,export_pdf,export_to_pdf,polite
+77,Raporu PDF olarak indir,export_pdf,export_to_pdf,explicit
+99,Hangi müşteri ödemeyi geciktirir genelde?,unknown,,trend tahmin
+100,Beni en çok hangi çalışan üzdü?,unknown,,kapsam dışı + subjektif
