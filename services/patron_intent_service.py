@@ -344,6 +344,25 @@ class PatronIntentService(models.AbstractModel):
         r"\b(?:hiç|hic)\s+\w+\s*(?:vermemiş|vermemis|almamış|almamis|göndermemiş)",
         # Spesifik müşteri/tedarikçi adı + bakiyesi/ödenmemişi
         r"\b(?:trendyol|hepsiburada|amazon|temu|koç|koc|sabancı|sabanci|bayi|mağaza|magaza)\s+(?:ödenmemiş|odenmemis|bakiyesi|toplam)",
+        # Spesifik named entity + finansal/işlem terim — daha geniş kapsam
+        # Örn: "Trendyol siparişlerinin toplam tutarı", "Sabancı Tekstil müşterisinin ödenmemiş bakiyesi"
+        r"\b(?:trendyol|hepsiburada|amazon|temu|n11|koç|koc|sabancı|sabanci|bjk|fenerbahçe|fenerbahce|migros)\s+\w*\s*(?:siparişler|siparisler|fatura|tutar|bakiye|ödenmemi|odenmemi|müşter|muster|toplam|borc|alacak)",
+        # Sayım soruları — "kaç müşteri/tane/adet X"
+        # Mevcut sayısal eşik pattern'i sadece "X TL üzeri" yakalıyor; "üzeri sipariş veren KAÇ MÜŞTERİ" sayım ifadesi ayrı pattern.
+        r"\bkaç\s+(?:müşteri|musteri|tane|adet|farklı|farkli|tedarikçi|tedarikci|ürün|urun|bayi|şirket|sirket|kişi|kisi)\b",
+        # Detay-ranking — "en yüksek N X ... hangi Y / kim / nedir"
+        # \d+ sonrası "5'i", "5i", "5 tane" gibi varyasyonlar — \d+\w*[\s'].
+        r"\ben\s+(?:yüksek|yuksek|büyük|buyuk|fazla|çok|cok|az)\s+\d+\w*[\s'].{0,80}\b(?:hangi|kim|kimler|nedir|ne kadar|ait|ödedikleri|odedikleri)",
+        # Kırılım dimensiyonları — "hangi gün/saat/şehir/kategori/marka/tedarikçi"
+        r"\b(?:hangi)\s+(?:gün|gun|günlerde|gunlerde|saat|saatte|şehir|sehir|şehirde|sehirde|il|ilde|kategori|kategoride|marka|markada|tedarikçi|tedarikci|bayide|bayiler|haftada|haftaki)\b",
+        # Multi-entity ürün — "X ve Y stoğu/değeri/satışı"
+        # "Polo Düğmesi ve Yaka Etiketi stoklarının toplam değeri" tipinde.
+        # Trailing \b kaldırıldı çünkü "stoklarinin" gibi ekli formlar word-boundary'yi keser.
+        r"\b\w+\s+ve\s+\w+\s+\w*\s*(?:stoğu|stoku|stoklar|değer|deger|tutar|satış|satis|ödenmemi|odenmemi)",
+        # Cross-domain — "en çok X-eden ürünün ÜRETİM/MALİYET"
+        r"\ben\s+(?:çok|cok|fazla)\s+(?:satan|satilan|satılan)\s+\w+.{0,30}\b(?:üretim|uretim|maliyet|alım|alim|stok)\b",
+        # Pivot-like "ay ay / gün gün ... ortalama / değişim / kıyas"
+        r"\bay\s+ay\s+.{0,30}(?:ortalama|değiş|degis|kıyas|kiyas|trend)",
     ]
 
     def _is_custom_query(self, q_norm):

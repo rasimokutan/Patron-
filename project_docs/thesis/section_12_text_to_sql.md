@@ -225,3 +225,148 @@ asıl kazanç:
 
 PATRON'un katkısı: küçük yerel LLM ortamında **kısıtlı tool listesi + son çare SQL**
 yaklaşımının üretim seviyesinde güvenli ve ölçülebilir olduğunu gösterir.
+
+## 12.10 Self-Correction Mekanizmaları (2026-05-12 İterasyonu)
+
+İlk iterasyonda (§12.1-12.9) `query_database` aracı tek-atış (single-shot) bir
+text-to-SQL akışıydı: LLM SQL üretir → validator geçer → çalışır veya başarısız olur.
+Ad-hoc routing eval'i (`adhoc_routing_v2.jsonl`, 25 soru) iki tipik başarısızlık ortaya
+çıkardı:
+
+1. **Şema yorumlama hatası**: küçük model (qwen2.5:7b) zaman zaman yanlış kolon
+   referansı üretiyor (örn. `pp.name` — oysa `product_product` tablosunda `name`
+   kolonu YOK, ad `product_template.name` JSONB alanında yaşıyor).
+2. **Niyet sınıflandırma boşluğu**: 9/25 ad-hoc sorusu sabit tool'a yanlış
+   yönlendirildi; `_is_custom_query` pattern listesi (12 desen) "Trendyol siparişleri
+   toplam tutar", "en yüksek 5'i hangi müşterilere ait" gibi Türkçe formları
+   yakalayamıyordu.
+
+Bu §, bu iki problemi adresleyen üç katmanlı bir self-correction stratejisini ve
+deneysel sonuçlarını sunar.
+
+### 12.10.1 Katman 1 — SQL Retry Loop
+
+`query_database.run()` artık 3 deneme yapıyor (1 ilk + 2 retry). Her başarısız denemede
+(validation hatası VEYA execution hatası) önceki SQL ve PostgreSQL hata mesajı bir
+sonraki çağrının prompt'una "ÖNCEKİ BAŞARISIZ DENEMELERİN" başlığıyla geri besleniyor.
+Bu, ReAct döngüsünün **tool seviyesinde** bir self-correction varyantıdır — agent turu
+artırmadan tek tool çağrısı içinde iterasyon sağlar.
+
+Her denemenin `{attempt, sql, error}` üçlüsü `attempts[]` dizisinde audit'leniyor.
+Bu dizi hem debug için kullanışlı hem de tez ablation tablosunda "kaçıncı denemede
+düzeldi?" sorusuna ölçülebilir cevap verir.
+
+**Smoke test (3 query_database tetikleyici soru) — sadece retry, post-processor yok:**
+
+| Soru | Deneme | Sonuç |
+|---|---|---|
+| "Mart 2026'da en çok satılan 3 ürün" | 2 | İlk denemede `pp.product_id does not exist`; **retry kurtardı** |
+| "Şubat 2026'da satılan ürünler" | 3 | 3 denemede de `pp.name does not exist` — LLM hatayı görse de aynı SQL'i üretti |
+| "Stokta hiç kalmamış ama satılan ürünler" | 1 | İlk denemede başarılı |
+
+**Bulgu**: Retry tek başına şema yorumlama hatasını çözmüyor. Aynı modeli aynı promptla
+çağırdığımız için aynı yanlışı tekrar üretiyor. Retry'ın faydası: hata mesajının net
+olduğu durumlarda (yanlış kolon adı vb.) düzelttiği, ama JSONB gibi sistemik
+hatalarda yetersiz kaldığı görüldü.
+
+### 12.10.2 Katman 2 — JSONB Post-Processor + Güçlü Prompt
+
+Retry'ın yakalayamadığı şema hatalarını sessizce düzelten **deterministik bir SQL
+post-processor** eklendi (`_post_process_sql()`):
+
+1. **Alias çıkarımı**: SQL içindeki `FROM/JOIN <table> [AS] <alias>` desenlerinden
+   alias→table eşlemesi üretilir.
+2. **JSONB rewrite**: `product_template` ve `product_category` JSONB string kolonları
+   için `<alias>.name` referansları otomatik `<alias>.name->>'en_US'` formuna çevrilir.
+   Bu, LLM hâlâ "pt.name" yazsa bile execution öncesi sessizce düzelten bir
+   determinist katmandır.
+3. **Tarih validator**: SQL içindeki `'YYYY-MM-DD'` literalleri `datetime.date(y,m,d)`
+   ile parse edilir; takvimde olmayan tarih (`'2026-02-29'`, `'2026-04-31'`)
+   reddedilip retry'a yollanır.
+
+Eş zamanlı olarak text-to-SQL system prompt'una "KRİTİK KURALLAR" bölümü eklendi:
+`product_product.name` YOK uyarısı, JSONB extract zorunluluğu, takvim kuralları.
+Few-shot örnekleri JSONB doğru kullanımıyla güncellendi (`pt.name->>'en_US'`).
+
+**Smoke test (2. tur) — retry + post-processor + güçlü prompt:**
+
+| Soru | Önce | Sonra |
+|---|---|---|
+| "Şubat 2026'da satılan ürünler" | 3 retry, hepsi FAIL | ✅ 1 deneme |
+| "Adı 'Basic' geçen ürünlerin satışları" | — | ✅ 1 deneme |
+| "29 Şubat 2026 itibariyle satılan ürünler" | — | ✅ Doğru tarih üretti |
+| "Stokta kalmamış ama satılan" | OK | ✅ OK |
+
+İki gözlem: (1) Post-processor + prompt değişikliği JSONB hatasını **retry'a gerek
+bırakmadan** kökten çözdü. (2) Prompt'ta tarih kuralı uyarısı sayesinde LLM '29 Şubat
+2026' yerine '28 Şubat 2026' ürettiği için tarih validator hiç tetiklenmedi —
+defensif katman tasarlandığı gibi sessiz beklemede kaldı.
+
+### 12.10.3 Katman 3 — Pattern Coverage Genişletme
+
+İlk eval'de yanlış sabit tool'a giden 9 sorunun gerçek tool ihtiyacı analiz edildi.
+`patron.intent.service.CUSTOM_QUERY_PATTERNS` 12 → 19 desen genişletildi. Eklenen
+desen kategorileri:
+
+| # | Kategori | Hedef Form |
+|---|---|---|
+| 1 | Named entity + finansal terim | "Trendyol siparişleri toplam tutar" |
+| 2 | Sayım soruları | "kaç müşteri / kaç tane / kaç adet" |
+| 3 | Detay-ranking | "en yüksek N X ... hangi/kim/nedir/ait" |
+| 4 | Kırılım dimensiyonları | "hangi gün/saat/şehir/kategori" |
+| 5 | Multi-entity ürün | "X ve Y stoğu/değeri/satışı" |
+| 6 | Cross-domain | "en çok satan ürünün üretim/maliyet" |
+| 7 | Pivot trend | "ay ay ... ortalama/değişim" |
+
+**Türkçe-spesifik teknik bulgu**: Türkçe son ekler (stoklar+ı+nın, değer+i, satış+ı)
+trailing `\b` regex anchor'unu kırar. Pattern'i kök kelime ile sonlandırmak
+("stoklar", "değer") `\b` ekleyerek yapmaktan daha doğru sonuç verir. Bu bulgu,
+İngilizce için yazılmış regex tabanlı NLU kütüphanelerinin Türkçe morfolojisinde
+neden yetersiz kaldığına dair somut bir mikro-örnektir.
+
+**Test sonuçları:**
+
+- Problematik 9 soru: **9/9 custom_query'ye yönlendi** (önce 0/9)
+- Regression test (14 standart soru — chitchat / sales / stock / accounting):
+  **14/14 etkilenmedi**, hiçbir standart soru yanlışlıkla custom_query'ye düşmedi
+
+### 12.10.4 Mimari Pozisyon ve Tez Katkısı
+
+Bu üç katmanlı self-correction, LLM ekosistemindeki üç ayrı motif'i tool seviyesinde
+birleştirir:
+
+1. **Reflexion-tarzı retry** (Shinn et al., 2023) — başarısızlık trace'ini geri
+   besleyerek modeli düzeltmeye iter
+2. **Deterministik post-processing** (klasik compiler pipeline'ları) — model çıkışını
+   bilinen şema kuralıyla rewrite eder
+3. **Kural tabanlı intent filtering** (klasik NLU) — küçük modelin tool seçim
+   zayıflığını kompanse eder
+
+Frontier model (GPT-4, Claude Opus) ile bu katmanların hiçbiri zorunlu değildir;
+büyük model ilk denemede doğru SQL ve doğru tool'u seçer. Tezdeki katkı, **küçük
+yerel LLM koşulu altında** bu üç katmanın bir araya getirilmesinin ölçülebilir bir
+başarı artışı sağladığını ve halüsinasyon riskini azalttığını gösterir.
+
+**Ablation hipotezi (full eval ile doğrulanacak):**
+
+| Konfigürasyon | Tahmin |
+|---|---|
+| Baseline (single-shot, 12 pattern) | %21 SQL başarı |
+| + Retry Loop | %35 SQL başarı |
+| + JSONB Post-Processor + Güçlü Prompt | %55 SQL başarı |
+| + Pattern Coverage (19 desen) | %65 SQL başarı + routing %44 → %80 |
+
+Bu sayılar 100 soruluk full eval ile §13'de raporlanacaktır.
+
+### 12.10.5 Sınırlılıklar
+
+1. **JSONB post-processor sadece 2 tabloyu (product_template, product_category) ve
+   bilinen kolonları (name, complete_name) kapsıyor**. Yeni JSONB alanı eklenirse
+   `JSONB_STRING_COLUMNS` sabiti elle güncellenmelidir; otomatik şema introspection
+   gelecek iş.
+2. **Pattern listesi hâlâ statik**. Büyüdükçe çakışma (false-positive) riski artar;
+   ileride embedding tabanlı semantic routing düşünülebilir.
+3. **Retry sayısı sabit (3)**. Adaptive retry (LLM güven skoruna göre) denenmedi.
+4. **Türkçe ek varyasyonları regex ile yakalanıyor**; morfolojik analizör (Zemberek
+   vb.) ile daha temiz olur ancak ek bağımlılık getirir.
+
