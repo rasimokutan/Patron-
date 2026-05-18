@@ -233,6 +233,27 @@ class PatronAgent(models.AbstractModel):
                     )
                     break
 
+                # Tool-excuse guard: LLM hiç tool çağırmadığı halde
+                # "tool'a erişemedim / çağırmam gerekiyor" mazereti ile
+                # cevap üretiyorsa bu da halüsinasyondur. Bkz. v490 case
+                # [33] "Stoğumuz yeterli mi?" — model get_stock_levels'a
+                # erişemediğini iddia etti, oysa tool şemada vardı.
+                if not tool_calls_audit and content:
+                    lc_excuse = content.lower()
+                    excuse_phrases = (
+                        "erisemedim", "erişemedim", "ulasamadim", "ulaşamadım",
+                        "tool'unu cagirmam", "tool'unu çağırmam",
+                        "tool'a erisemedim", "tool'a erişemedim",
+                        "tool'u cagirmam", "tool'u çağırmam",
+                    )
+                    if any(p in lc_excuse for p in excuse_phrases):
+                        final_text = _(
+                            "Sorunuza yanıt üretirken araç çağrısı yapamadım. "
+                            "Lütfen soruyu biraz daha somut sorar mısınız "
+                            "(örn. dönem, ürün adı veya kategori)?"
+                        )
+                        break
+
                 # Fallback: model hem content hem tool_calls'ı boş bıraktıysa
                 # (küçük modellerde ReAct finalize-mode patolojisi) — sentetik
                 # yanıt üret, kullanıcı sessiz "success" mesajı görmesin.
@@ -266,6 +287,12 @@ class PatronAgent(models.AbstractModel):
                             "satislariniz baslandiginda", "satışlarınız başladığında",
                             "veri bulunamadi", "veri bulunamadı", "hicbir sat",
                             "hiçbir sat", "herhangi bir sat", "hic sat", "hiç sat",
+                            # Tool-excuse halüsinasyonu: LLM tool çağırması gerektiğini
+                            # bildiği halde "erişemedim/ulaşamadım" mazeretiyle veri
+                            # uydurmaya kalkıyor. Bkz. v490 audit case [33].
+                            "erisemedim", "erişemedim", "ulasamadim", "ulaşamadım",
+                            "tool'unu cagirmam", "tool'unu çağırmam",
+                            "tool'a erisemedim", "tool'a erişemedim",
                         )
                         if any(p in lc for p in no_data_phrases):
                             final_text = self._fallback_summary_from_tool(conv) or content
@@ -463,7 +490,18 @@ class PatronAgent(models.AbstractModel):
         # Sadece LLM açıkça start_date/end_date vermediyse veya period 'today'
         # gibi şüpheli bir seçim yaptıysa override et — kullanıcı açıkça
         # 'bugün' demişse intent zaten today çözer, çakışma olmaz.
-        llm_period = (args.get("period") or "").lower()
+        # LLM bazen period için dict döndürüyor ({"start":..., "end":...}).
+        # Bu durumda str varsayımı patlar; sadece str ise normalize et.
+        raw_period = args.get("period")
+        llm_period = raw_period.lower() if isinstance(raw_period, str) else ""
+        # Eğer period dict olarak geldiyse içindeki start/end'i kullan
+        if isinstance(raw_period, dict):
+            args = dict(args)
+            if not args.get("start_date") and raw_period.get("start"):
+                args["start_date"] = raw_period["start"]
+            if not args.get("end_date") and raw_period.get("end"):
+                args["end_date"] = raw_period["end"]
+            args.pop("period", None)
         has_explicit_dates = args.get("start_date") and args.get("end_date")
         if has_explicit_dates:
             return args
