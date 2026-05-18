@@ -206,6 +206,33 @@ class PatronAgent(models.AbstractModel):
 
             # 3b) Tool çağrısı yoksa döngüyü bitir
             if not tool_calls:
+                # Halüsinasyon koruması: intent KESİN bir ERP sorusu işaret
+                # ediyorsa (confidence=high, keyword tabanlı) ve henüz hiçbir
+                # tool çalışmadıysa, modelin "content" alanı içerikten bağımsız
+                # olarak halüsinasyon riski taşır. Bkz. v480 eval audit'i:
+                # küçük model "Hangi ürünler en çok satıyor?" gibi yüksek
+                # güvenli sorularda tool'u atlayıp "Son 7 günde satış yok"
+                # gibi sıfırdan cümle üretiyor (kodda template yok, saf
+                # uydurma). Bu durumda content'i çöp say, fallback'e geç.
+                hint = intent_hint or {}
+                hint_confidence = (hint.get("confidence") or "").lower()
+                hint_source = (hint.get("source") or "").lower()
+                hint_domain = (hint.get("domain") or "").lower()
+                is_certain_erp_question = (
+                    hint_confidence == "high"
+                    and hint_source == "keywords"
+                    and hint_domain not in ("chitchat", "unknown", "mixed", "")
+                    and bool(tools_schema)
+                    and not tool_calls_audit
+                )
+                if is_certain_erp_question:
+                    final_text = _(
+                        "Verilerden net bir cevap üretemedim. Lütfen soruyu "
+                        "biraz daha somut sorar mısınız? Örnek: 'son 30 gün "
+                        "en çok satan 5 ürün' veya 'mayıs ayı ciromuz'."
+                    )
+                    break
+
                 # Fallback: model hem content hem tool_calls'ı boş bıraktıysa
                 # (küçük modellerde ReAct finalize-mode patolojisi) — sentetik
                 # yanıt üret, kullanıcı sessiz "success" mesajı görmesin.
@@ -223,7 +250,29 @@ class PatronAgent(models.AbstractModel):
                             "'X ürününün stoğu var mı?'"
                         )
                 else:
-                    final_text = content
+                    # TEXT vs TOOL-DATA tutarlılığı: elde başarılı tool sonucu
+                    # varken model "veri yok / satış yok / kaydedilmedi" diyorsa
+                    # bu açık halüsinasyon. Bkz. eval audit case [10]:
+                    # get_sales_summary 121 sipariş döndürdü, LLM "Bu hafta
+                    # satış yok" yazdı. Deterministik özetle değiştir.
+                    successful_audit = [
+                        a for a in tool_calls_audit
+                        if a.get("status") == "success"
+                    ]
+                    if successful_audit:
+                        lc = content.lower()
+                        no_data_phrases = (
+                            "kaydedilmedi", "satis yok", "satış yok",
+                            "satislariniz baslandiginda", "satışlarınız başladığında",
+                            "veri bulunamadi", "veri bulunamadı", "hicbir sat",
+                            "hiçbir sat", "herhangi bir sat", "hic sat", "hiç sat",
+                        )
+                        if any(p in lc for p in no_data_phrases):
+                            final_text = self._fallback_summary_from_tool(conv) or content
+                        else:
+                            final_text = content
+                    else:
+                        final_text = content
                 break
 
             # 3c) Her tool çağrısını çalıştır, sonucu tool mesajı olarak ekle
