@@ -152,6 +152,9 @@ class PatronAgent(models.AbstractModel):
         except Exception:
             intent_hint = None
         tools_schema = registry.get_schemas_for_intent(intent_hint or {})
+        # Keyword pinning: küçük model yanlış tool seçmesin diye soru
+        # text'inde belirleyici kelimeler varsa tool listesini daralt.
+        tools_schema = self._pin_tools_by_keyword(question, tools_schema)
         messages = self._build_messages(conv, question, intent_hint=intent_hint)
 
         # 3) ReAct döngüsü
@@ -203,7 +206,24 @@ class PatronAgent(models.AbstractModel):
 
             # 3b) Tool çağrısı yoksa döngüyü bitir
             if not tool_calls:
-                final_text = content
+                # Fallback: model hem content hem tool_calls'ı boş bıraktıysa
+                # (küçük modellerde ReAct finalize-mode patolojisi) — sentetik
+                # yanıt üret, kullanıcı sessiz "success" mesajı görmesin.
+                if not (content or "").strip():
+                    if tool_calls_audit:
+                        # Elimizde tool sonucu var, son tool'dan özet çıkar
+                        final_text = self._fallback_summary_from_tool(conv) or _(
+                            "Sorunuza tam yanıt üretemedim. "
+                            "Lütfen daha somut sorar mısınız (örn. dönem, ürün adı, müşteri)?"
+                        )
+                    else:
+                        final_text = _(
+                            "Sorunuzu tam anlamadım. Lütfen daha açık bir şekilde "
+                            "sorar mısınız? Örnek: 'bu ay satışlarımız ne kadar?', "
+                            "'X ürününün stoğu var mı?'"
+                        )
+                else:
+                    final_text = content
                 break
 
             # 3c) Her tool çağrısını çalıştır, sonucu tool mesajı olarak ekle
@@ -219,7 +239,31 @@ class PatronAgent(models.AbstractModel):
                 else:
                     args = raw_args or {}
 
-                tool_result = registry.dispatch(t_name, args)
+                # Intent override: kullanıcı "şu anda/bu ay/güncel" dediyse
+                # LLM period=today seçse bile intent'in çözdüğü tarih aralığını
+                # zorla (LLM period seçimi tutarsız — bkz. eval bulgusu).
+                args = self._apply_intent_overrides(args, intent_hint)
+
+                # Loop guard: aynı tool aynı argümanlarla son 2 tur içinde
+                # çağrıldıysa tekrar çalıştırma — model gerçek bir bilgi
+                # ekleyemiyor, sadece beklemeyi uzatıyor. "success" döndür
+                # ki patron.message.status enum'una uyalım; data içinde
+                # skipped=True flag'i ile LLM'e durumu bildiriyoruz.
+                if self._is_redundant_call(tool_calls_audit, t_name, args):
+                    tool_result = {
+                        "status": "success",
+                        "data": {
+                            "skipped": True,
+                            "reason": (
+                                "Bu tool aynı argümanlarla az önce çağrıldı. "
+                                "Önceki sonucu kullanarak doğrudan kullanıcıya cevap ver."
+                            ),
+                        },
+                        "tool_name": t_name,
+                        "latency_ms": 0,
+                    }
+                else:
+                    tool_result = registry.dispatch(t_name, args)
                 tool_calls_audit.append({
                     "name": t_name,
                     "arguments": args,
@@ -339,6 +383,124 @@ class PatronAgent(models.AbstractModel):
 
         messages.append({"role": "user", "content": new_question.strip()})
         return messages
+
+    # =========================================================
+    # INTENT OVERRIDE + LOOP GUARD (anti-halüsinasyon katmanları)
+    # =========================================================
+
+    _PERIOD_FROM_LABEL = {
+        "today": "today", "week": "week", "month": "month",
+        "quarter": "quarter", "year": "year",
+        # intent_service _fmt_range label döndürmüyor; aralık genişliğinden çıkarım
+    }
+
+    @api.model
+    def _apply_intent_overrides(self, args, intent_hint):
+        """LLM'in seçtiği tool argümanlarına intent service'in çözdüğü tarih
+        aralığını zorla.
+
+        Eval bulgusu (CONV #76): kullanıcı 'şu anki ciro' dedi, LLM
+        period='today' seçti → tool 0 TL döndürdü → halüsinasyon. Intent
+        service 'şu anda/güncel/bu ay' ifadelerini month aralığı olarak
+        çözüyor; bunu LLM'in tutarsız period seçimine baskın hale getir.
+        """
+        if not isinstance(args, dict) or not isinstance(intent_hint, dict):
+            return args
+        time_range = intent_hint.get("time_range") or {}
+        start, end = time_range.get("start"), time_range.get("end")
+        if not (start and end):
+            return args
+
+        # Sadece LLM açıkça start_date/end_date vermediyse veya period 'today'
+        # gibi şüpheli bir seçim yaptıysa override et — kullanıcı açıkça
+        # 'bugün' demişse intent zaten today çözer, çakışma olmaz.
+        llm_period = (args.get("period") or "").lower()
+        has_explicit_dates = args.get("start_date") and args.get("end_date")
+        if has_explicit_dates:
+            return args
+        # Belirsiz/varsayılan period veya intent'le çelişen tek günlük period
+        if llm_period in ("", "today") and start != end:
+            args = dict(args)
+            args["start_date"] = start
+            args["end_date"] = end
+            args.pop("period", None)
+        return args
+
+    @api.model
+    def _is_redundant_call(self, audit, tool_name, args):
+        """Aynı tool + semantik olarak aynı argümanlar son 2 turda
+        çağrıldıysa True.
+
+        Eval bulgusu (CONV #75): export_to_excel 3 kez ardışık çağrıldı.
+        Smoke test bulgusu: LLM args sırasını değiştirip 'domain' gibi
+        şema dışı bir key ekleyerek exact-match loop guard'ı atlatıyor.
+
+        Bu yüzden karşılaştırma "ortak key'lerin değerleri aynı mı?"
+        şeklinde — biri diğerinin subset'i olsun yeter.
+        """
+        if not audit:
+            return False
+        # None / boş string değerleri normalize et (LLM bazen explicit None gönderiyor)
+        def _norm(d):
+            if not isinstance(d, dict):
+                return {}
+            return {k: v for k, v in d.items() if v not in (None, "", [], {})}
+        new_norm = _norm(args)
+        for prev in audit[-2:]:
+            if prev.get("name") != tool_name:
+                continue
+            prev_norm = _norm(prev.get("arguments") or {})
+            # Ortak key'lerin değerleri aynı mı?
+            common = set(new_norm) & set(prev_norm)
+            if not common and not new_norm and not prev_norm:
+                return True
+            if common and all(new_norm[k] == prev_norm[k] for k in common):
+                # Subset: yeni çağrı eski çağrının argümanlarına yeni bilgi
+                # ekliyorsa redundant değil; tamamen aynı veya subset ise evet.
+                if set(new_norm) <= set(prev_norm) or set(prev_norm) <= set(new_norm):
+                    return True
+        return False
+
+    # Soru metninde geçince ilgili tool'u zorla dahil etmek için keyword listesi.
+    # Küçük model (llama3.2:3b) tool hint'i kelime düzeyinde bile dinlemiyor;
+    # bu liste tool listesini metinden tahmin edilen kategoriye daraltır.
+    _KEYWORD_TOOL_HINTS = [
+        ({"kar", "karli", "karliligi", "marj", "margin", "profit"}, "get_product_margin"),
+        ({"vade", "vadesi gecmis", "geciken fatura", "gecikmis"}, "get_overdue_invoices"),
+        ({"stok", "envanter"}, "get_stock_levels"),
+        ({"son siparis", "son siparisler", "son alinan"}, "get_recent_orders"),
+        ({"alacak", "tahsil"}, "get_aged_receivables"),
+        ({"nakit akis", "kasa", "cashflow"}, "get_cashflow_summary"),
+    ]
+
+    @api.model
+    def _pin_tools_by_keyword(self, question, tools_schema):
+        """Soru text'inde belirli kelimeler varsa tool listesini buna daralt.
+
+        Eval bulgusu: 'basic t-shirt karımız' → LLM get_sales_forecast seçti
+        (yanlış). Brutal keyword-pinning ile margin-tool'u listenin en başına
+        koyup gürültüyü ayıkla.
+        """
+        if not tools_schema:
+            return tools_schema
+        q = (question or "").lower()
+        # Türkçe normalize (basit): ş/ı/ç → s/i/c
+        q_norm = (
+            q.replace("ş", "s").replace("ı", "i").replace("ç", "c")
+             .replace("ğ", "g").replace("ü", "u").replace("ö", "o")
+        )
+        for keywords, target_tool in self._KEYWORD_TOOL_HINTS:
+            if any(kw in q_norm for kw in keywords):
+                pinned = [
+                    s for s in tools_schema
+                    if (s.get("function") or {}).get("name") == target_tool
+                ]
+                if pinned:
+                    # Sert pinning: SADECE hedef tool. query_database fallback'i
+                    # bile dahil etmiyoruz çünkü küçük model "kâr" sorusunda
+                    # generic SQL'e kaçıp ciro döndürüyordu (smoke test bulgusu).
+                    return pinned
+        return tools_schema
 
     @api.model
     def _fallback_summary_from_tool(self, conv):

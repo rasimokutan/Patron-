@@ -560,8 +560,18 @@ class PatronIntentService(models.AbstractModel):
             end = this_monday - timedelta(days=1)
             return self._fmt_range(start, end)
 
-        # Bu ay
-        if "bu ay" in q_norm:
+        # Bu ay / şu anda / şu anki / güncel / şimdi / hâlihazırda
+        # ("şu anda ciromuz" gibi sorularda LLM period=today seçip 0 TL döndürmesini engelle)
+        if (
+            "bu ay" in q_norm
+            or "su anda" in q_norm
+            or "su anki" in q_norm
+            or "su an itibariyle" in q_norm
+            or "guncel" in q_norm
+            or "simdiye kadar" in q_norm
+            or "halihazirda" in q_norm
+            or "ay basindan" in q_norm
+        ):
             start = today.replace(day=1)
             return self._fmt_range(start, today)
 
