@@ -11,6 +11,7 @@
 
 import json
 import logging
+import re
 import time
 
 from odoo import models, api, _
@@ -329,7 +330,25 @@ class PatronAgent(models.AbstractModel):
                         else:
                             final_text = content
                     else:
-                        final_text = content
+                        # tool_calls_audit dolu ama HIC basarili yok (hepsi error).
+                        # v540: Bu durumda model genellikle "123,456 TL", "987,654 TL"
+                        # gibi seri-dijit placeholder rakamlar uydurur (eval audit
+                        # case [43,45,47,48]). Content'te 4+ basamakli sayi varsa
+                        # deterministik "veri okunamadi" mesaji don.
+                        if self._content_has_placeholder_numbers(content):
+                            errors = [
+                                (a.get("name") or "?") for a in tool_calls_audit
+                                if a.get("status") != "success"
+                            ]
+                            tool_list = ", ".join(sorted(set(errors))[:3]) or "tool"
+                            final_text = _(
+                                "Sorunuza yanit uretirken veriye erisemedim "
+                                "(%s basarisiz oldu). Lutfen soruyu farkli "
+                                "bicimde sorar misiniz veya kisa sure sonra "
+                                "tekrar deneyin."
+                            ) % tool_list
+                        else:
+                            final_text = content
                 break
 
             # 3c) Her tool çağrısını çalıştır, sonucu tool mesajı olarak ekle
@@ -619,7 +638,19 @@ class PatronAgent(models.AbstractModel):
                     return pinned
         return tools_schema
 
+    # Regex: 4+ basamakli ardisik sayi (dijit-serisi placeholder tespiti icin)
+    _DIGIT_RUN_RE = re.compile(r"\b\d[\d.,]{3,}\b")
+
     @api.model
+    def _content_has_placeholder_numbers(self, content):
+        """LLM tool fail durumunda '123,456', '234,567', '987,654' gibi seri-dijit
+        rakamlar uydurur. Heuristic: 4+ basamakli herhangi bir sayi varsa True
+        (gercek tool data olmadigi halde sayisal mesaj uretmek halu sayilir).
+        """
+        if not content:
+            return False
+        return bool(self._DIGIT_RUN_RE.search(content))
+
     def _fallback_summary_from_tool(self, conv):
         """Tur limiti aştığında: konuşmadaki son başarılı tool sonucundan deterministik
         Türkçe özet üretir. LLM uydurmasın diye sadece data içindeki alanları kullanır.
