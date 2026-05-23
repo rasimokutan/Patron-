@@ -162,6 +162,24 @@ class PatronIntentService(models.AbstractModel):
         "ne satmışız", "ne satmis", "hangi ürün", "hangi urun", "hangi ürünler", "hangi urunler",
     ]
 
+    # Follow-up cue ifadeleri (v510 context guard) — önceki tura işaret eden
+    # bağlaçlar. "peki" CHITCHAT_KEYWORDS'te de var ama burada bilinçli
+    # olarak ÖNCE kontrol edip chitchat short-circuit'ından kurtarıyoruz.
+    # Bkz. conv #337 (2026-05-20): "daha fazla detaylı sorgulama yap öyleyse"
+    # ve "adet miktarları nedir peki" chitchat'e düşüp tool atamadan generic
+    # yanıt verdi; oysa kullanıcı önceki purchase sorgusunun devamını istiyordu.
+    FOLLOWUP_CUES = [
+        # Bağlaçlar
+        "oyleyse", "öyleyse", "peki ya", "peki", "yani", "su halde", "şu halde",
+        "o halde", "buna gore", "buna göre", "hadi",
+        # Genişletme
+        "daha fazla", "biraz daha", "biraz da", "daha detay", "daha detaylı",
+        "daha detayli", "devam", "devam et", "devam edelim",
+        "ayrica", "ayrıca", "ek olarak", "bir de", "ayrintili", "ayrıntılı",
+        # Alternatif / ekleme
+        "ya da", "veya", "ya peki", "ya da peki",
+    ]
+
     # Sıralama önemli: spesifik operasyonlar önce, ambiguous olan "total" sonda.
     # "kaçar tane" + "detay" + "hangi ürün" gibi karışık sorularda önce detay/ranking
     # seçilmeli, total son çare.
@@ -234,6 +252,17 @@ class PatronIntentService(models.AbstractModel):
                 "has_reference": False,
                 "wants_product_breakdown": False,
             }
+
+        # 0.05) FOLLOW-UP GUARD (v510 context guard)
+        # Önceki turda substantive (chitchat olmayan) bir intent VAR ve yeni
+        # soru bir takip cue'su içeriyorsa (peki/öyleyse/daha fazla/...)
+        # YA DA referans kelimesi içeriyorsa, chitchat short-circuit'ından
+        # ÖNCE prior intent'i miras al. Aksi halde "adet miktarları peki" gibi
+        # cümleler chitchat'e düşüp context kayboluyor (bkz. conv #337, 2026-05-20).
+        if history and self._is_followup_question(q_norm, history):
+            inherited = self._inherit_from_history(q_norm, question, history)
+            if inherited:
+                return inherited
 
         # 0.1) Chitchat erken tespiti — ERP kelimesi yoksa ve sohbet ifadesi varsa
         if self._is_chitchat(q_norm):
@@ -456,6 +485,119 @@ class PatronIntentService(models.AbstractModel):
             if intent.get("domain") and intent["domain"] not in ("chitchat", "unknown"):
                 return intent
         return None
+
+    # =========================================================
+    # FOLLOW-UP TESPİTİ (v510 context guard)
+    # =========================================================
+    def _is_followup_question(self, q_norm, history):
+        """Soru bir önceki tura takip soru mu?
+
+        True olması için:
+        - history'de substantive (chitchat olmayan) intent bulunmalı, VE
+        - şunlardan en az biri:
+          a) Soruda FOLLOWUP_CUES eşleşmesi var (peki, öyleyse, daha fazla...)
+          b) Soruda REFERENCE_KEYWORDS eşleşmesi var (bunun, onun, detay...)
+          c) Soru kısa (≤4 kelime) ve net ERP domain kelimesi YOK
+        """
+        if not history or not q_norm:
+            return False
+        prior = self._last_substantive_intent(history)
+        if not prior:
+            return False
+
+        # (a) Follow-up cue
+        for cue in self.FOLLOWUP_CUES:
+            cue_n = self._normalize(cue)
+            if not cue_n:
+                continue
+            if len(cue_n) <= 4:
+                if re.search(r"\b" + re.escape(cue_n) + r"\b", q_norm):
+                    return True
+            elif cue_n in q_norm:
+                return True
+
+        # (b) Açık REFERENCE_KEYWORDS match'i — has_reference'taki "kısa cümle
+        # otomatik reference" heuristic'ini kullanmıyoruz çünkü "2+2 kaç eder"
+        # gibi tamamen alakasız kısa cümleleri yutar.
+        for kw in self.REFERENCE_KEYWORDS:
+            kw_n = self._normalize(kw)
+            if kw_n and kw_n in q_norm:
+                return True
+        return False
+
+    def _inherit_from_history(self, q_norm, question, history):
+        """Önceki turun intent'inden domain+operation miras al;
+        tarih/entity/limit yeni sorudan çıkar, yoksa miras."""
+        prior = self._last_substantive_intent(history)
+        if not prior:
+            return None
+
+        # Yeni soruda explicit domain/op tespiti
+        new_domain, new_dconf = self._detect_domain(q_norm)
+        new_op, _ = self._detect_operation(q_norm)
+
+        # Domain: follow-up modunda PRIOR baskın. Yalnızca yeni soruda
+        # high-confidence (≥2 keyword match) bir domain switch sinyali
+        # varsa override et. "adet miktarları nedir peki" tek "miktar"
+        # match'i medium confidence → stock'a switch ETME, prior=purchase kal.
+        prior_domain = prior.get("domain")
+        if new_dconf == "high" and new_domain not in ("unknown", "mixed"):
+            domain = new_domain
+        else:
+            domain = prior_domain or new_domain
+        # Operation: yeni soruda explicit cue yoksa miras
+        operation = new_op if new_op != "other" else (prior.get("operation") or new_op)
+
+        # "daha fazla / biraz daha / detaylı" varsa operation'ı detail'e yükselt
+        upgrade_to_detail = any(
+            kw in q_norm for kw in (
+                "daha fazla", "biraz daha", "detayli", "detaylı", "detay",
+                "kirili", "kırılı", "kalem", "ayrintili", "ayrıntılı",
+            )
+        )
+        if upgrade_to_detail and operation in ("total", "other"):
+            operation = "detail"
+
+        # Tarih: yeni soruda yoksa miras
+        time_range = self._extract_time_range(q_norm) or prior.get("time_range") or {}
+
+        # Entities: yeni soruda boşsa miras
+        entities = self._extract_entities(question)
+        prev_entities = prior.get("entities") or {}
+        for k in ("partner_id", "product_id"):
+            if not entities.get(k) and prev_entities.get(k):
+                entities[k] = prev_entities[k]
+
+        # Limit
+        limit = self._extract_limit(q_norm)
+        if limit == 50 and prior.get("limit"):
+            limit = prior["limit"]
+
+        # Product breakdown: yeni soruda "adet/miktar/kaçar/kalemleri" geçiyorsa True
+        breakdown_signals = (
+            "adet", "adetleri", "adetler",
+            "miktar", "miktari", "miktarı", "miktarlari", "miktarları",
+            "kacar", "kaçar", "kac tane", "kaç tane",
+            "kalem", "kalemleri", "kalemler",
+            "urun bazinda", "ürün bazında", "hangi urun", "hangi ürün",
+            "ne satmis", "ne satmış",
+        )
+        wants_product_breakdown = (
+            any(s in q_norm for s in breakdown_signals)
+            or bool(prior.get("wants_product_breakdown"))
+        )
+
+        return {
+            "domain": domain,
+            "operation": operation,
+            "time_range": time_range,
+            "entities": entities,
+            "limit": limit,
+            "confidence": "high",
+            "source": "history_inherit",
+            "has_reference": True,
+            "wants_product_breakdown": wants_product_breakdown,
+        }
 
     # =========================================================
     # GÜVENLİK

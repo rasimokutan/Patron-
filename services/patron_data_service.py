@@ -202,7 +202,7 @@ class PatronDataService(models.AbstractModel):
                 {
                     "donem": g.get("date_order:month") or "",
                     "toplam_ciro": float(g.get("amount_total", 0.0) or 0.0),
-                    "siparis_sayisi": int(g.get("__count", 0) or 0),
+                    "siparis_sayisi": int(g.get("id") or g.get("__count") or 0),
                 }
                 for g in groups
             ]
@@ -230,7 +230,7 @@ class PatronDataService(models.AbstractModel):
                 {
                     "musteri": (g.get("partner_id") or (0, _("Bilinmiyor")))[1],
                     "toplam_ciro": float(g.get("amount_total", 0.0) or 0.0),
-                    "siparis_sayisi": int(g.get("__count", 0) or 0),
+                    "siparis_sayisi": int(g.get("id") or g.get("__count") or 0),
                 }
                 for g in groups
             ]
@@ -253,7 +253,7 @@ class PatronDataService(models.AbstractModel):
             )
             g = groups[0] if groups else {}
             total_amount = float(g.get("amount_total", 0.0) or 0.0)
-            total_count = int(g.get("__count", 0) or 0)
+            total_count = int(g.get("id") or g.get("__count") or 0)
             rows = [{"metrik": _("Toplam Satış"), "deger": total_amount, "adet": total_count}]
             return {
                 "model": "sale.order",
@@ -361,7 +361,7 @@ class PatronDataService(models.AbstractModel):
                 "urun": (g.get("product_id") or (0, _("Bilinmiyor")))[1],
                 "toplam_adet": float(g.get("product_uom_qty", 0.0) or 0.0),
                 "toplam_ciro": float(g.get("price_subtotal", 0.0) or 0.0),
-                "kalem_sayisi": int(g.get("__count", 0) or 0),
+                "kalem_sayisi": int(g.get("id") or g.get("__count") or 0),
             }
             for g in groups
         ]
@@ -410,7 +410,7 @@ class PatronDataService(models.AbstractModel):
                 {
                     "tedarikci": (g.get("partner_id") or (0, _("Bilinmiyor")))[1],
                     "toplam_tutar": float(g.get("amount_total", 0.0) or 0.0),
-                    "siparis_sayisi": int(g.get("__count", 0) or 0),
+                    "siparis_sayisi": int(g.get("id") or g.get("__count") or 0),
                 }
                 for g in groups
             ]
@@ -435,7 +435,7 @@ class PatronDataService(models.AbstractModel):
                 {
                     "donem": g.get("date_order:month") or "",
                     "toplam_tutar": float(g.get("amount_total", 0.0) or 0.0),
-                    "siparis_sayisi": int(g.get("__count", 0) or 0),
+                    "siparis_sayisi": int(g.get("id") or g.get("__count") or 0),
                 }
                 for g in groups
             ]
@@ -576,7 +576,7 @@ class PatronDataService(models.AbstractModel):
                     "donem": g.get("invoice_date:month") or "",
                     "tip": g.get("move_type") or "",
                     "tutar": float(g.get("amount_total_signed", 0.0) or 0.0),
-                    "adet": int(g.get("__count", 0) or 0),
+                    "adet": int(g.get("id") or g.get("__count") or 0),
                 }
                 for g in groups
             ]
@@ -644,7 +644,7 @@ class PatronDataService(models.AbstractModel):
                 {
                     "urun": (g.get("product_id") or (0, _("Bilinmiyor")))[1],
                     "uretim_miktari": float(g.get("product_qty", 0.0) or 0.0),
-                    "emir_sayisi": int(g.get("__count", 0) or 0),
+                    "emir_sayisi": int(g.get("id") or g.get("__count") or 0),
                 }
                 for g in groups
             ]

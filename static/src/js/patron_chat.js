@@ -26,6 +26,9 @@ export class PatronChat extends Component {
             messages: [],           // [{id, role, text, highlights, chart, table, status, at}]
             input: "",
             sessionToken: this._newSessionToken(),
+            // Backend'in döndürdüğü patron.conversation.id; v510 context guard
+            // (follow-up cue + intent mirası) bu id olmadan tetiklenmez.
+            conversationId: null,
             isSending: false,
             // mode: "fast" | "auto" | "agent"
             //   fast  → anahtar kelime hızlı yol (use_agent=false)
@@ -88,6 +91,7 @@ export class PatronChat extends Component {
         this._destroyAllCharts();
         this.state.messages = [];
         this.state.sessionToken = this._newSessionToken();
+        this.state.conversationId = null;
         this.state.input = "";
         this._greet();
         if (this.inputRef.el) this.inputRef.el.focus();
@@ -142,6 +146,7 @@ export class PatronChat extends Component {
             const result = await this.rpc("/patron/ask", {
                 question: question,
                 session_token: this.state.sessionToken,
+                conversation_id: this.state.conversationId,
                 use_agent: useAgentParam,
             });
 
@@ -156,6 +161,11 @@ export class PatronChat extends Component {
                 });
                 this.notification.add(msg, { type: "danger" });
                 return;
+            }
+
+            // Backend conversation_id döndürdüyse sakla — sonraki istek context guard için kullanır
+            if (result.conversation_id) {
+                this.state.conversationId = result.conversation_id;
             }
 
             // Başarılı yanıt

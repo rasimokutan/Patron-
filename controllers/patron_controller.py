@@ -46,14 +46,84 @@ class PatronController(http.Controller):
     def _hash_question(self, text):
         return hashlib.sha256((text or "").strip().lower().encode("utf-8")).hexdigest()
 
-    def _recent_history(self, session_token, limit=6):
-        """Aynı oturumun son N başarılı/kısmi turunu kronolojik sıra ile döndürür."""
+    def _recent_history(self, session_token, limit=6, conversation_id=None):
+        """Aynı oturumun son N turunu kronolojik sıra ile döndürür.
+
+        v19.0.5.2.0 unified: önce patron.conversation/message'a bakar (agent
+        ve fast path artık her ikisi de buraya yazıyor). Conv yoksa eski
+        patron.query.log fallback (geriye dönük uyum için).
+        Format: [{"question", "answer", "intent": {...}}]
+        """
+        env = request.env
+        # 1) Önce patron.conversation/message dene
+        conv = None
+        try:
+            if conversation_id:
+                cand = env["patron.conversation"].browse(int(conversation_id))
+                if cand.exists() and cand.user_id.id == env.user.id:
+                    conv = cand
+            if conv is None and session_token:
+                conv = env["patron.conversation"].search(
+                    [
+                        ("user_id", "=", env.user.id),
+                        ("session_token", "=", session_token),
+                    ],
+                    limit=1,
+                ) or None
+        except Exception:
+            conv = None
+
+        if conv is not None and conv.message_ids:
+            history = []
+            msgs = conv.message_ids.sorted("sequence")
+            current_q = None
+            current_tools = []
+            current_answer = ""
+
+            def _flush(out):
+                if current_q is None:
+                    return
+                # Tool listesinden intent çıkar (agent helper)
+                try:
+                    derived = env["patron.agent"]._derive_intent_from_tools(current_tools)
+                except Exception:
+                    derived = {}
+                out.append({
+                    "question": current_q,
+                    "answer": current_answer,
+                    "intent": derived or {
+                        "domain": "unknown",
+                        "operation": "other",
+                        "time_range": {},
+                        "entities": {},
+                        "limit": 50,
+                    },
+                })
+
+            for m in msgs:
+                if m.role == "user":
+                    _flush(history)
+                    current_q = m.content or ""
+                    current_tools = []
+                    current_answer = ""
+                elif m.role == "assistant":
+                    if (m.content or "").strip():
+                        current_answer = m.content
+                elif m.role == "tool" and m.tool_name:
+                    current_tools.append(m.tool_name)
+            _flush(history)
+
+            # Son turdaki yeni soru (henüz cevap yok) zaten en sonda; intent={} ile filtrelenir
+            # ama answer="" ile dahil olabilir. limit ile kırp.
+            return history[-limit:]
+
+        # 2) Fallback: eski query_log
         if not session_token:
             return []
-        Log = request.env["patron.query.log"]
+        Log = env["patron.query.log"]
         records = Log.search(
             [
-                ("user_id", "=", request.env.user.id),
+                ("user_id", "=", env.user.id),
                 ("session_token", "=", session_token),
                 ("status", "in", ("success", "partial")),
             ],
@@ -73,8 +143,82 @@ class PatronController(http.Controller):
                     "limit": (r.intent_payload or {}).get("limit") or 50,
                 },
             })
-        history.reverse()  # eskiden yeniye
+        history.reverse()
         return history
+
+    # =========================================================
+    # MIRROR WRITES: fast path → patron.conversation/message
+    # =========================================================
+    # Agent path patron.conversation+message yazıyor, fast path patron.query.log.
+    # Bu ikilik history kaynağı tutarsızlığına neden oluyordu (bkz.
+    # feedback_patron_history_sources). v19.0.5.2.0 ile fast path de aynı
+    # patron.conversation/message altyapısına EK olarak yazıyor:
+    #   - query_log korunuyor (audit log, hiçbir kaybı yok)
+    #   - patron.message tek okuma kaynağı haline geliyor
+    def _get_or_create_conv(self, session_token, conversation_id=None):
+        """Aktif konuşmayı bul ya da oluştur. Hata fırlatmaz, None döner."""
+        env = request.env
+        Conv = env["patron.conversation"]
+        try:
+            if conversation_id:
+                cand = Conv.browse(int(conversation_id))
+                if cand.exists() and cand.user_id.id == env.user.id:
+                    return cand
+            if session_token:
+                existing = Conv.search(
+                    [
+                        ("user_id", "=", env.user.id),
+                        ("session_token", "=", session_token),
+                    ],
+                    limit=1,
+                )
+                if existing:
+                    return existing
+                return Conv.create({
+                    "session_token": session_token,
+                })
+        except Exception:
+            _logger.exception("PATRON! mirror conv get/create hatası")
+        return None
+
+    def _mirror_to_conversation(self, session_token, conversation_id, question,
+                                answer_text, intent=None, chart=None,
+                                table=None, highlights=None, status="success",
+                                llm_model=None, tokens=0, latency_ms=0):
+        """Fast path turunu patron.message'a yansıtır.
+
+        Bir tur = user mesajı + assistant mesajı (tool yok).
+        Asla istisna fırlatmaz; mirror başarısız olsa bile sohbeti bozmamak için
+        sessizce loglar.
+        """
+        try:
+            conv = self._get_or_create_conv(session_token, conversation_id)
+            if conv is None:
+                return None
+            Msg = request.env["patron.message"]
+            Msg.create([
+                {
+                    "conversation_id": conv.id,
+                    "role": "user",
+                    "content": question or "",
+                },
+                {
+                    "conversation_id": conv.id,
+                    "role": "assistant",
+                    "content": answer_text or "",
+                    "chart_data": chart or False,
+                    "table_data": table or False,
+                    "highlights": highlights or False,
+                    "status": status,
+                    "llm_model": llm_model or False,
+                    "token_usage": int(tokens or 0),
+                    "latency_ms": int(latency_ms or 0),
+                },
+            ])
+            return conv.id
+        except Exception:
+            _logger.exception("PATRON! mirror_to_conversation hatası (sessiz)")
+            return None
 
     # =========================================================
     # /patron/ask  — Ana sohbet uç noktası
@@ -113,10 +257,38 @@ class PatronController(http.Controller):
         # ---- ÖNCE chitchat tespiti — agent ve auto modda da fast path'e zorla ----
         # Aksi halde agent geçmiş tool çıktılarını gerekmediği halde tekrar çağırıyor
         # ve "nasılsın" gibi sosyal sorulara önceki grafiği geri döndürüyor.
+        # v510 fix: agent path patron.query.log'a yazmıyor → _recent_history
+        # ardışık agent turlarında boş geliyor → "öyleyse/peki" gibi takip
+        # soruları yine chitchat'e düşüyordu. patron.conversation üzerinden
+        # session_token (UI conversation_id göndermiyor) ile aktif conv'u
+        # bulup agent.history builder'ını kullanıyoruz.
         pre_chitchat = False
         if use_agent in (True, "true", "1", "auto", "hybrid"):
             try:
-                history_h = self._recent_history(session_token, limit=6)
+                conv_pre = None
+                if conversation_id:
+                    try:
+                        cand = request.env["patron.conversation"].browse(
+                            int(conversation_id)
+                        )
+                        if cand.exists():
+                            conv_pre = cand
+                    except Exception:
+                        conv_pre = None
+                if conv_pre is None and session_token:
+                    conv_pre = request.env["patron.conversation"].search(
+                        [
+                            ("user_id", "=", request.env.user.id),
+                            ("session_token", "=", session_token),
+                        ],
+                        limit=1,
+                    ) or None
+                if conv_pre is not None:
+                    history_h = request.env["patron.agent"]._build_intent_history(
+                        conv_pre
+                    )
+                else:
+                    history_h = self._recent_history(session_token, limit=6)
                 pre_intent = request.env["patron.intent.service"].detect(
                     question, history=history_h
                 )
@@ -149,7 +321,8 @@ class PatronController(http.Controller):
         }
 
         # 0) KONUŞMA GEÇMİŞİ (son 6 tur) — intent ve LLM'e bağlam sağlar
-        history = self._recent_history(session_token, limit=6)
+        # v19.0.5.2.0: unified — conversation_id varsa onu, yoksa session_token'ı kullan
+        history = self._recent_history(session_token, limit=6, conversation_id=conversation_id)
 
         # 1) NİYET TESPİTİ
         try:
@@ -205,9 +378,20 @@ class PatronController(http.Controller):
                 "row_count": 0,
             })
             log_id = Log.create(log_vals).id
+            mirrored_conv_id = self._mirror_to_conversation(
+                session_token, conversation_id,
+                question, chat.get("text") or "",
+                intent=intent,
+                highlights=chat.get("highlights"),
+                status=log_vals["status"],
+                llm_model=chat.get("model"),
+                tokens=log_vals["tokens_used"],
+                latency_ms=log_vals["duration_ms"],
+            )
             return self._ok({
                 "log_id": log_id,
                 "session_token": session_token,
+                "conversation_id": mirrored_conv_id,
                 "text": chat.get("text") or "",
                 "highlights": chat.get("highlights") or [],
                 "chart": None,
@@ -253,9 +437,17 @@ class PatronController(http.Controller):
                 "duration_ms": int((time.time() - started) * 1000),
             })
             log_id = Log.create(log_vals).id
+            mirrored_conv_id = self._mirror_to_conversation(
+                session_token, conversation_id,
+                question, answer_text,
+                intent=intent,
+                status="partial",
+                latency_ms=log_vals["duration_ms"],
+            )
             return self._ok({
                 "log_id": log_id,
                 "session_token": session_token,
+                "conversation_id": mirrored_conv_id,
                 "text": answer_text,
                 "highlights": [],
                 "chart": None,
@@ -298,10 +490,23 @@ class PatronController(http.Controller):
             "error_message": llm.get("error") or False,
         })
         log_id = Log.create(log_vals).id
+        mirrored_conv_id = self._mirror_to_conversation(
+            session_token, conversation_id,
+            question, llm.get("text") or "",
+            intent=intent,
+            chart=chart,
+            table=table,
+            highlights=llm.get("highlights"),
+            status=log_vals["status"],
+            llm_model=llm.get("model"),
+            tokens=log_vals["tokens_used"],
+            latency_ms=log_vals["duration_ms"],
+        )
 
         return self._ok({
             "log_id": log_id,
             "session_token": session_token,
+            "conversation_id": mirrored_conv_id,
             "text": llm.get("text") or "",
             "highlights": llm.get("highlights") or [],
             "chart": chart,
@@ -321,8 +526,13 @@ class PatronController(http.Controller):
         methods=["POST"],
         csrf=False,
     )
-    def history(self, session_token=None, limit=50, **kwargs):
-        """Kullanıcının sohbet geçmişini veya belirli bir oturumun mesajlarını döndürür."""
+    def history(self, session_token=None, conversation_id=None, limit=50, **kwargs):
+        """Kullanıcının sohbet geçmişini veya belirli bir oturumun mesajlarını döndürür.
+
+        v19.0.5.2.0 unified: önce patron.conversation/message'a bakar (hem agent
+        hem fast path artık buraya yazıyor → tek doğru kaynak). Conv bulunamazsa
+        eski patron.query.log fallback.
+        """
         try:
             self._require_patron()
         except AccessError as ae:
@@ -333,8 +543,65 @@ class PatronController(http.Controller):
         except (TypeError, ValueError):
             limit = 50
 
-        Log = request.env["patron.query.log"]
-        domain = [("user_id", "=", request.env.user.id)]
+        env = request.env
+
+        # 1) patron.conversation/message yolu
+        conv = None
+        try:
+            if conversation_id:
+                cand = env["patron.conversation"].browse(int(conversation_id))
+                if cand.exists() and cand.user_id.id == env.user.id:
+                    conv = cand
+            if conv is None and session_token:
+                conv = env["patron.conversation"].search(
+                    [
+                        ("user_id", "=", env.user.id),
+                        ("session_token", "=", session_token),
+                    ],
+                    limit=1,
+                ) or None
+        except Exception:
+            conv = None
+
+        if conv is not None and conv.message_ids:
+            msgs = conv.message_ids.sorted("sequence")[:limit]
+            messages = []
+            # user + sonraki assistant mesajlarını turlar halinde birleştir
+            current = None
+            for m in msgs:
+                if m.role == "user":
+                    if current:
+                        messages.append(current)
+                    current = {
+                        "id": m.id,
+                        "session_token": conv.session_token or "",
+                        "conversation_id": conv.id,
+                        "question": m.content or "",
+                        "answer": "",
+                        "chart": None,
+                        "table": [],
+                        "intent_domain": None,
+                        "intent_operation": None,
+                        "status": "success",
+                        "created_at": m.create_date.isoformat() if m.create_date else None,
+                    }
+                elif m.role == "assistant" and current is not None:
+                    if (m.content or "").strip():
+                        current["answer"] = m.content
+                    if m.chart_data:
+                        current["chart"] = m.chart_data
+                    if m.table_data:
+                        current["table"] = m.table_data
+                    if m.status:
+                        current["status"] = m.status
+                # tool/system mesajları UI history'de gösterilmez
+            if current:
+                messages.append(current)
+            return self._ok({"messages": messages, "count": len(messages)})
+
+        # 2) Fallback: eski query_log
+        Log = env["patron.query.log"]
+        domain = [("user_id", "=", env.user.id)]
         if session_token:
             domain.append(("session_token", "=", session_token))
 

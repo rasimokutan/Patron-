@@ -55,6 +55,13 @@ class PatronBaseTool(models.AbstractModel):
         """
         if not isinstance(arguments, dict):
             arguments = {}
+        # Kucuk modeller schema'da olmayan keyword'leri (top_n, sort_by, kind...)
+        # halusinasyon olarak ekliyor → TypeError. Schema'nin properties'ine gore
+        # filtrele, bilinmeyenleri sessizce dus. v530.
+        schema = getattr(self, "json_schema", None) or {}
+        allowed_keys = set((schema.get("properties") or {}).keys())
+        if allowed_keys:
+            arguments = {k: v for k, v in arguments.items() if k in allowed_keys}
         t0 = time.monotonic()
         try:
             data = self.run(**arguments)

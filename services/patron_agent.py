@@ -146,9 +146,14 @@ class PatronAgent(models.AbstractModel):
         # 2) Intent tespiti + tool listesini intent'e göre filtrele
         # Küçük modeller (≤7B) hint'i dinlemekte zayıf — tools listesini
         # kısıtlayarak yanlış tool seçimini fiziksel olarak engelliyoruz.
+        # v510: Konuşma geçmişini intent service'e geçir, takip sorularında
+        # ("peki", "öyleyse", "adet miktarları nedir") prior intent miras alınsın.
         intent_hint = None
         try:
-            intent_hint = self.env["patron.intent.service"].detect(question) or {}
+            intent_history = self._build_intent_history(conv)
+            intent_hint = self.env["patron.intent.service"].detect(
+                question, history=intent_history,
+            ) or {}
         except Exception:
             intent_hint = None
         tools_schema = registry.get_schemas_for_intent(intent_hint or {})
@@ -234,24 +239,49 @@ class PatronAgent(models.AbstractModel):
                     break
 
                 # Tool-excuse guard: LLM hiç tool çağırmadığı halde
-                # "tool'a erişemedim / çağırmam gerekiyor" mazereti ile
-                # cevap üretiyorsa bu da halüsinasyondur. Bkz. v490 case
-                # [33] "Stoğumuz yeterli mi?" — model get_stock_levels'a
-                # erişemediğini iddia etti, oysa tool şemada vardı.
+                # "tool'a erişemedim / çağırmam gerekiyor / çağırmak gerekir"
+                # gibi mazeret ile cevap üretiyorsa bu da halüsinasyondur.
+                # Bkz. v490 case [33] ve v520 takip testi: "peki adetler nedir"
+                # gibi takip sorularında model "tool'unu tekrar çağırmak
+                # gerekir" diyerek tool yerine LLM-only metin üretiyor.
+                # v530: Eğer konuşma geçmişinde prior tool sonucu varsa
+                # _fallback_summary_from_tool ile deterministik özet üret;
+                # yoksa kullanıcıya somutlaştırma iste.
                 if not tool_calls_audit and content:
                     lc_excuse = content.lower()
+                    # Eylem+kişi varyantları: -mam / -mak / -masi + gerekir/lazım/şart
                     excuse_phrases = (
+                        # Erişim/ulaşım mazeretleri
                         "erisemedim", "erişemedim", "ulasamadim", "ulaşamadım",
+                        "erisemiyorum", "erişemiyorum",
+                        # "tool'u/tool'unu çağırmam gerek/lazım" varyantları
                         "tool'unu cagirmam", "tool'unu çağırmam",
                         "tool'a erisemedim", "tool'a erişemedim",
                         "tool'u cagirmam", "tool'u çağırmam",
+                        # Infinitive varyantları (v530): "çağırmak gerekir/lazım/şart"
+                        "cagirmak gerek", "çağırmak gerek",
+                        "cagirmam gerek", "çağırmam gerek",
+                        "cagirmak lazim", "çağırmak lazım",
+                        "cagirmam lazim", "çağırmam lazım",
+                        "tekrar cagir", "tekrar çağır",
+                        "yeniden cagir", "yeniden çağır",
+                        "tool calistir", "tool çalıştır",
+                        "tool kullanmam", "tool kullanmam gerek",
+                        # "için tool" + edilgen mazeret
+                        "icin tool'u", "için tool'u",
+                        "icin tool", "için tool",
                     )
                     if any(p in lc_excuse for p in excuse_phrases):
-                        final_text = _(
-                            "Sorunuza yanıt üretirken araç çağrısı yapamadım. "
-                            "Lütfen soruyu biraz daha somut sorar mısınız "
-                            "(örn. dönem, ürün adı veya kategori)?"
-                        )
+                        # Önce prior tool data'dan deterministik özet dene
+                        prior_summary = self._fallback_summary_from_tool(conv)
+                        if prior_summary:
+                            final_text = prior_summary
+                        else:
+                            final_text = _(
+                                "Sorunuza yanıt üretirken araç çağrısı yapamadım. "
+                                "Lütfen soruyu biraz daha somut sorar mısınız "
+                                "(örn. dönem, ürün adı veya kategori)?"
+                            )
                         break
 
                 # Fallback: model hem content hem tool_calls'ı boş bıraktıysa
@@ -630,6 +660,91 @@ class PatronAgent(models.AbstractModel):
                     parts.append(f"  • {snippet}")
         parts.append("(Not: AI tur limitine ulaştı, deterministik özet sunuldu.)")
         return "\n".join(parts)
+
+    # =========================================================
+    # CONTEXT GUARD — Konuşma geçmişinden intent history türet
+    # =========================================================
+    # Çağrılan tool adı → (domain, operation) eşlemesi. Önceki tur'un intent'i
+    # patron.message'da saklanmıyor; ama tool_name'den deterministik olarak
+    # çıkarım yapabiliyoruz çünkü her ERP tool'u tek bir domain'e bağlı.
+    TOOL_TO_INTENT = {
+        "get_sales_summary":        ("sales", "total"),
+        "get_sales_by_product":     ("sales", "ranking"),
+        "get_top_customers":        ("sales", "ranking"),
+        "get_recent_orders":        ("sales", "detail"),
+        "compare_periods":          ("sales", "comparison"),
+        "get_sales_forecast":       ("sales", "forecast"),
+        "get_product_margin":       ("sales", "ranking"),
+        "get_purchase_summary":     ("purchase", "total"),
+        "get_supplier_concentration": ("purchase", "ranking"),
+        "get_pending_receipts":     ("purchase", "detail"),
+        "get_inventory_valuation":  ("stock", "total"),
+        "get_stock_levels":         ("stock", "detail"),
+        "get_low_stock_alert":      ("stock", "detail"),
+        "get_accounting_summary":   ("accounting", "total"),
+        "get_overdue_invoices":     ("accounting", "detail"),
+        "get_aged_receivables":     ("accounting", "detail"),
+        "get_invoices_by_partner":  ("accounting", "detail"),
+        "get_cashflow_summary":     ("accounting", "trend"),
+        "get_mrp_summary":          ("mrp", "total"),
+        "get_production_pipeline":  ("mrp", "detail"),
+        "get_production_capacity":  ("mrp", "ranking"),
+        "query_database":           ("custom_query", "detail"),
+    }
+
+    @api.model
+    def _derive_intent_from_tools(self, tool_names):
+        """Bir turda çağrılan tool listesinden basit intent çıkarımı.
+
+        Birden fazla tool çağrılmışsa SONUNCUSU baskın — model finalize
+        ederken son tool'un sonucunu temel alır.
+        """
+        for name in reversed(tool_names or []):
+            if name in self.TOOL_TO_INTENT:
+                domain, op = self.TOOL_TO_INTENT[name]
+                return {"domain": domain, "operation": op, "source": "tool_trace"}
+        return {}
+
+    @api.model
+    def _build_intent_history(self, conv, max_turns=6):
+        """Konuşmadan intent_service.detect() için history listesi türet.
+
+        Her tur = bir user mesajı + onu izleyen tool çağrıları. Tool yok ise
+        intent {} olarak geçer (substantive sayılmaz). Yeni yazılan user
+        mesajını dahil etmemek için en son user'ı atlayabiliyoruz, ama
+        message sorted by sequence olduğundan en sonuncu mesaj zaten yeni
+        soru; bu yüzden son turun tool'u olmazsa otomatik filtrelenir.
+        """
+        history = []
+        msgs = conv.message_ids.sorted("sequence")
+        if not msgs:
+            return history
+
+        current_q = None
+        current_tools = []
+
+        def _flush():
+            if current_q is None:
+                return
+            history.append({
+                "question": current_q,
+                "intent": self._derive_intent_from_tools(current_tools),
+            })
+
+        for m in msgs:
+            role = m.role
+            if role == "user":
+                _flush()
+                current_q = m.content or ""
+                current_tools = []
+            elif role == "tool" and m.tool_name:
+                current_tools.append(m.tool_name)
+        _flush()
+
+        # Yeni gelen user mesajı zaten messages içinde son sırada ve
+        # henüz tool çağrılmamış → intent={} olarak biter, substantive
+        # sayılmaz, kendi turunu yutmadan history sadece "geçmiş"i temsil eder.
+        return history[-max_turns:]
 
     @api.model
     def _summarize_tool_data(self, tool_result, max_rows):
