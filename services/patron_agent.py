@@ -161,7 +161,17 @@ class PatronAgent(models.AbstractModel):
         # Keyword pinning: küçük model yanlış tool seçmesin diye soru
         # text'inde belirleyici kelimeler varsa tool listesini daralt.
         tools_schema = self._pin_tools_by_keyword(question, tools_schema)
-        messages = self._build_messages(conv, question, intent_hint=intent_hint)
+        # Pin tek tool'a daraldıysa modele onu çağırmasını AÇIKÇA söyle. Küçük
+        # model (qwen) bazı vague ifadelerde ("para akışı nasıl", "ödenecekler")
+        # sunulan tek tool'u bile çağırmayıp deflection/uydurma metin üretiyor
+        # (v541 fix #3 smoke bulgusu). Bu direktif tüm hard-pin durumlarını
+        # sağlamlaştırır.
+        forced_tool = None
+        if len(tools_schema) == 1:
+            forced_tool = (tools_schema[0].get("function") or {}).get("name")
+        messages = self._build_messages(
+            conv, question, intent_hint=intent_hint, forced_tool=forced_tool,
+        )
 
         # 3) ReAct döngüsü
         total_started = time.monotonic()
@@ -212,6 +222,44 @@ class PatronAgent(models.AbstractModel):
 
             # 3b) Tool çağrısı yoksa döngüyü bitir
             if not tool_calls:
+                # OTORİTER PİN SAFETY NET (v541 fix #3): keyword pin tek bir
+                # authoritative tool'a daraldı ama model onu çağırmayı reddetti
+                # (qwen "para akışı nasıl" gibi vague ifadelerde ZORUNLU
+                # direktife rağmen tool'u atlayıp deflection/uydurma üretiyor).
+                # query_database hariç (o, modelin ürettiği SQL'e muhtaç) —
+                # tool'u biz çalıştırıp deterministik özet döndür.
+                if (
+                    forced_tool
+                    and forced_tool in self._AUTHORITATIVE_PINS
+                    and forced_tool != "query_database"
+                    and not tool_calls_audit
+                ):
+                    safety_args = self._apply_intent_overrides({}, intent_hint)
+                    safety_result = registry.dispatch(forced_tool, safety_args)
+                    tool_calls_audit.append({
+                        "name": forced_tool,
+                        "arguments": safety_args,
+                        "status": safety_result.get("status"),
+                        "latency_ms": safety_result.get("latency_ms"),
+                    })
+                    Msg.create({
+                        "conversation_id": conv.id,
+                        "role": "tool",
+                        "tool_name": forced_tool,
+                        "content": "",
+                        "tool_result": safety_result,
+                        "latency_ms": safety_result.get("latency_ms", 0),
+                        "status": safety_result.get("status") or "success",
+                        "error_message": safety_result.get("error") or False,
+                    })
+                    if safety_result.get("status") == "success":
+                        final_text = self._fallback_summary_from_tool(conv) or content or _(
+                            "İlgili veriyi getirdim ancak özetleyemedim."
+                        )
+                        break
+                    # Başarısızsa normal hata akışına bırakma; aşağıdaki
+                    # guard'lar content'i değerlendirir.
+
                 # Halüsinasyon koruması: intent KESİN bir ERP sorusu işaret
                 # ediyorsa (confidence=high, keyword tabanlı) ve henüz hiçbir
                 # tool çalışmadıysa, modelin "content" alanı içerikten bağımsız
@@ -467,15 +515,25 @@ class PatronAgent(models.AbstractModel):
 
     @api.model
     def _build_messages(self, conv, new_question, history_limit=24, tool_data_max_rows=5,
-                        intent_hint=None):
+                        intent_hint=None, forced_tool=None):
         """Konuşmanın son N mesajını Ollama /api/chat formatına çevir.
 
         Geçmiş tool mesajları num_ctx'i şişirmesin diye `rows` listesi
         `tool_data_max_rows` ile kırpılır; agregat/highlights korunur.
 
         intent_hint: detect() çıktısı; sistemin önerdiği tool agent'a hatırlatılır.
+        forced_tool: keyword pin tek tool'a daraldıysa onun adı; modele bu
+            tool'u çağırması açıkça emredilir (qwen tek tool'u bile atlayabiliyor).
         """
         system_content = self.SYSTEM_PROMPT
+        if forced_tool:
+            # En güçlü direktif: tek tool sunulduğunda onu çağırmak ZORUNLU.
+            system_content += (
+                f"\n\nZORUNLU: Bu soru için sana SADECE '{forced_tool}' tool'u "
+                f"sunuldu. Sohbet etme, soruyu reddetme, başka modül/rapor önerme — "
+                f"DOĞRUDAN '{forced_tool}' tool'unu çağır. Parametreden emin değilsen "
+                f"varsayılanları kullan."
+            )
         if intent_hint and isinstance(intent_hint, dict):
             domain = (intent_hint.get("domain") or "").lower()
             op = (intent_hint.get("operation") or "").lower()
@@ -600,14 +658,72 @@ class PatronAgent(models.AbstractModel):
     # Soru metninde geçince ilgili tool'u zorla dahil etmek için keyword listesi.
     # Küçük model (llama3.2:3b) tool hint'i kelime düzeyinde bile dinlemiyor;
     # bu liste tool listesini metinden tahmin edilen kategoriye daraltır.
+    # SIRALAMA ÖNEMLİ: spesifik pin'ler generic olanlardan ÖNCE gelmeli.
+    # any(kw in q_norm) ilk eşleşeni seçer; "azalan stoklar" gibi sorular
+    # hem düşük-stok hem generic "stok" pin'ine uyar — düşük-stok önce gelmeli.
     _KEYWORD_TOOL_HINTS = [
         ({"kar", "karli", "karliligi", "marj", "margin", "profit"}, "get_product_margin"),
+        # Düşük/kritik stok — generic "stok" pin'inden ÖNCE (v541 fix).
+        # Aksi halde "kritik stok"/"azalan stok"/"stok uyarisi" soruları "stok"
+        # içerdiği için get_stock_levels'a pinlenip get_low_stock_alert'i
+        # fiziksel olarak dışlıyordu.
+        ({"kritik stok", "kritik seviye", "azalan stok", "stok azal",
+          "stogu az", "stok az", "azaldi", "azalan",
+          "stok bitmek", "stogu bitmek", "tukenmek", "tukenmek uzere",
+          "minimum stok", "min stok", "esik alti", "esik altinda",
+          "stok uyari", "stok uyarisi", "yeniden siparis",
+          "siparis vermemiz gereken", "siparis etmem gereken",
+          "siparis vermem gereken", "acilen siparis", "acil siparis",
+          "siparis gereken"}, "get_low_stock_alert"),
         ({"vade", "vadesi gecmis", "geciken fatura", "gecikmis"}, "get_overdue_invoices"),
+        # Tedarikçi bakiyesi (bizim borçlarımız) — generic "alacak" pin'inden ÖNCE,
+        # müşteri pin'inden de ÖNCE ("borç" sinyali tedarikçiye işaret eder) (v541 fix #2).
+        # Not: "odenecek"/"odeyecegimiz" bilinçli olarak BURADA YOK — bunlar
+        # zaman-pencereli nakit çıkışı ("önümüzdeki 60 günde ödenecekler")
+        # sinyali olup cashflow'a ait (golden 58). Statik borç sinyalleri burada.
+        ({"tedarikci bakiye", "tedarikci borc", "tedarikci cari",
+          "tedarikcilere borc", "tedarikcilere odeme", "kime borcumuz",
+          "kime borc", "kime borclu", "borcumuz var", "ne kadar borcumuz",
+          "borcluyuz", "borclu oldugumuz"},
+         "get_supplier_balance"),
+        # Müşteri bakiyesi (bizim alacaklarımız) — generic "alacak" pin'inden ÖNCE,
+        # böylece "müşteri alacakları/cari bakiye" aged_receivables yerine buraya;
+        # bare "alacaklar" yine aged_receivables'a düşer (v541 fix #2).
+        ({"musteri bakiye", "musteri cari", "cari bakiye", "cari hesap",
+          "musteri borc", "bize borclu", "kim bize borc", "hangi musteri borc",
+          "alacagimiz musteri", "musteri alacak", "en cok alacak",
+          "tahsil edilecek", "firma bakiye", "firmanin bakiye",
+          "bakiyesi nedir", "bakiye nedir"}, "get_customer_balance"),
+        # Nakit akışı — generic "alacak/tahsil" (aged_receivables) ve "stok"
+        # pin'lerinden ÖNCE; aksi halde "tahsilat ve ödemelerin özeti" → "tahsil"
+        # yüzünden aged_receivables'a kaçar (v541 fix #3). Statik bakiye değil,
+        # dönemsel akış (para giriş/çıkış, net nakit, future inflow/outflow).
+        ({"nakit akis", "para akis", "para akisi", "net nakit", "nakit pozisyon",
+          "kasa", "cashflow", "para giris", "para cikis", "gelir gider",
+          "likidite", "nakit durum", "tahsilat ve odeme", "tahsilat ve odemeler",
+          "odemelerin ozeti", "ne kadar gelecek", "gunde gelecek",
+          "gunde odenecek", "odenecekler"}, "get_cashflow_summary"),
         ({"stok", "envanter"}, "get_stock_levels"),
         ({"son siparis", "son siparisler", "son alinan"}, "get_recent_orders"),
         ({"alacak", "tahsil"}, "get_aged_receivables"),
-        ({"nakit akis", "kasa", "cashflow"}, "get_cashflow_summary"),
     ]
+
+    # OTORİTER PİN'LER: keyword eşleşince hedef tool aday listede olmasa bile
+    # registry'den çekilip ZORLA tek seçenek yapılır. Bu, intent service'in
+    # custom_query'ye yönlendirdiği soruları (örn. "eşik altında olan ürünler"
+    # → "altında olan" custom_query pattern'ine takılıyor) doğru dedicated
+    # tool'a kurtarır. Generic pin'ler (stok, alacak) BİLİNÇLİ olarak burada
+    # YOK — onlar custom_query'yi ezerse "Polo ve Yaka stoklarının değeri" gibi
+    # çoklu-filtre sorularını query_database'den koparır (v541 smoke bulgusu).
+    #
+    # get_cashflow_summary (v541 fix #3): "30 günde ne kadar gelecek" gibi
+    # forecast-tonlu nakit soruları intent LLM-fallback'inde domain=sales
+    # alıyor → get_schemas_for_intent sales tool'ları döndürüp cashflow'u
+    # dışlıyor → non-auth pin cashflow'u bulamayıp sales_forecast'e düşüyordu.
+    # Authoritative yapınca cashflow keyword'ü eşleşince zorla seçilir.
+    # NEG güvenli: "ne kadar gelecek" bitişik eşleşir (="ne kadar satış
+    # gelecek"i YAKALAMAZ); custom_query sorularında cashflow keyword'ü yok.
+    _AUTHORITATIVE_PINS = {"get_low_stock_alert", "get_cashflow_summary"}
 
     @api.model
     def _pin_tools_by_keyword(self, question, tools_schema):
@@ -636,6 +752,16 @@ class PatronAgent(models.AbstractModel):
                     # bile dahil etmiyoruz çünkü küçük model "kâr" sorusunda
                     # generic SQL'e kaçıp ciro döndürüyordu (smoke test bulgusu).
                     return pinned
+                # Hedef tool aday listede yok (intent custom_query'ye yönlendirip
+                # listeyi query_database'e indirmiş olabilir). Otoriter pin ise
+                # registry'den şemayı çekip zorla — aksi halde dedicated tool
+                # asla seçilemez (v541 "eşik altında olan ürünler" bulgusu).
+                if target_tool in self._AUTHORITATIVE_PINS:
+                    reg = self.env["patron.tool.registry"]
+                    model_name = reg.KNOWN_TOOLS.get(target_tool)
+                    tool = self.env.get(model_name) if model_name else None
+                    if tool is not None:
+                        return [tool.get_schema()]
         return tools_schema
 
     # Regex: 4+ basamakli ardisik sayi (dijit-serisi placeholder tespiti icin)
