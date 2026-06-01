@@ -98,8 +98,12 @@ class PatronBaseTool(models.AbstractModel):
     @api.model
     def _resolve_period(self, period=None, start_date=None, end_date=None):
         today = date.today()
+        # --- Devam eden (to-date) dönemler ---
         if period == "today":
             return today.isoformat(), today.isoformat()
+        if period == "yesterday":
+            y = today - timedelta(days=1)
+            return y.isoformat(), y.isoformat()
         if period == "week":
             monday = today - timedelta(days=today.weekday())
             return monday.isoformat(), today.isoformat()
@@ -110,7 +114,35 @@ class PatronBaseTool(models.AbstractModel):
             return today.replace(month=qm, day=1).isoformat(), today.isoformat()
         if period == "year":
             return today.replace(month=1, day=1).isoformat(), today.isoformat()
+        # --- Tamamlanmış önceki dönemler (prev_*) ---
+        # Bunlar eskiden tanımsızdı: "geçen ay" gibi sorular sessizce "bu ay"
+        # varsayılanına düşüp ayın 1'inde tek güne (start==end==bugün)
+        # çöküyordu. Danışman stres-testi (#715/#716) bu bug'ı açığa çıkardı.
+        if period == "prev_week":
+            this_monday = today - timedelta(days=today.weekday())
+            prev_monday = this_monday - timedelta(days=7)
+            prev_sunday = this_monday - timedelta(days=1)
+            return prev_monday.isoformat(), prev_sunday.isoformat()
+        if period == "prev_month":
+            last_prev = today.replace(day=1) - timedelta(days=1)
+            return last_prev.replace(day=1).isoformat(), last_prev.isoformat()
+        if period == "prev_quarter":
+            qm = ((today.month - 1) // 3) * 3 + 1
+            last_prev_q = today.replace(month=qm, day=1) - timedelta(days=1)
+            qm_prev = ((last_prev_q.month - 1) // 3) * 3 + 1
+            return (last_prev_q.replace(month=qm_prev, day=1).isoformat(),
+                    last_prev_q.isoformat())
+        if period == "prev_year":
+            y = today.year - 1
+            return date(y, 1, 1).isoformat(), date(y, 12, 31).isoformat()
+        # --- Açık tarih aralığı ---
         if start_date and end_date:
             return start_date, end_date
-        # Varsayılan: bu ay
+        # Varsayılan: bu ay. Tanınmayan ama boş olmayan label gözlemlenebilir
+        # olsun diye uyar (sessiz yutma yerine).
+        if period:
+            _logger.warning(
+                "PATRON! _resolve_period: taninmayan period '%s' -> bu ay'a dusuldu",
+                period,
+            )
         return today.replace(day=1).isoformat(), today.isoformat()

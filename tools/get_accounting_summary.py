@@ -17,6 +17,8 @@ class GetAccountingSummary(models.AbstractModel):
         "Satış faturası, alış faturası ve iadeleri kapsar. "
         "period: 'today', 'week', 'month', 'quarter', 'year'. "
         "Türkçe: 'bu ay'/'aylık'→month, 'bu çeyrek'→quarter, 'bu yıl'/'yıllık'→year. "
+        "GEÇMİŞ dönem: 'geçen/önceki ay'→prev_month, 'geçen hafta'→prev_week, "
+        "'geçen çeyrek'→prev_quarter, 'geçen/önceki yıl'→prev_year, 'dün'→yesterday. "
         "operation: 'total'=toplam tutar, 'trend'=aylık kırılım, 'comparison'=tip karşılaştırması. "
         "'Ciro', 'fatura', 'satış faturası', 'alacak/borç' konulu sorular bu tool'a gelir."
     )
@@ -25,8 +27,9 @@ class GetAccountingSummary(models.AbstractModel):
         "properties": {
             "period": {
                 "type": "string",
-                "enum": ["today", "week", "month", "quarter", "year"],
-                "description": "Hazır dönem seçimi.",
+                "enum": ["today", "yesterday", "week", "prev_week", "month",
+                         "prev_month", "quarter", "prev_quarter", "year", "prev_year"],
+                "description": "Hazır dönem seçimi. 'geçen ay' için prev_month kullan.",
             },
             "start_date": {"type": "string", "description": "YYYY-MM-DD özel başlangıç."},
             "end_date": {"type": "string", "description": "YYYY-MM-DD özel bitiş."},

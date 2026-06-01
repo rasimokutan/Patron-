@@ -15,6 +15,8 @@ class GetMrpSummary(models.AbstractModel):
         "Belirli bir dönem için üretim emirlerinin (mrp.production) özetini döndürür. "
         "period: 'today', 'week', 'month', 'quarter', 'year'. "
         "Türkçe: 'bu ay'/'aylık'→month, 'bu çeyrek'→quarter, 'bu yıl'/'yıllık'→year. "
+        "GEÇMİŞ dönem: 'geçen/önceki ay'→prev_month, 'geçen hafta'→prev_week, "
+        "'geçen çeyrek'→prev_quarter, 'geçen/önceki yıl'→prev_year, 'dün'→yesterday. "
         "operation: 'total'=ürün bazında toplam üretim miktarı, 'ranking'=en çok üretilen ürünler, "
         "'detail'=emir bazında liste. "
         "'Üretim', 'imalat', 'kaç adet üretildi', 'en çok üretilen ürün' soruları bu tool'a gelir."
@@ -24,8 +26,9 @@ class GetMrpSummary(models.AbstractModel):
         "properties": {
             "period": {
                 "type": "string",
-                "enum": ["today", "week", "month", "quarter", "year"],
-                "description": "Hazır dönem seçimi.",
+                "enum": ["today", "yesterday", "week", "prev_week", "month",
+                         "prev_month", "quarter", "prev_quarter", "year", "prev_year"],
+                "description": "Hazır dönem seçimi. 'geçen ay' için prev_month kullan.",
             },
             "start_date": {"type": "string", "description": "YYYY-MM-DD özel başlangıç."},
             "end_date": {"type": "string", "description": "YYYY-MM-DD özel bitiş."},

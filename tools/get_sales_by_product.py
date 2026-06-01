@@ -17,14 +17,17 @@ class GetSalesByProduct(models.AbstractModel):
         "Bu tool ŞU sorular için kullanılır: 'hangi ürünlerden kaçar tane satıldı', "
         "'en çok satan ürünler', 'ürün bazında satış adeti', 'hangi ürün kaç TL getirdi'. "
         "period: 'today', 'week', 'month', 'quarter', 'year'. "
-        "'bu ay'/'aylık'→month, 'bu çeyrek'→quarter, 'bu yıl'/'yıllık'→year."
+        "'bu ay'/'aylık'→month, 'bu çeyrek'→quarter, 'bu yıl'/'yıllık'→year. "
+        "GEÇMİŞ dönem: 'geçen/önceki ay'→prev_month, 'geçen hafta'→prev_week, "
+        "'geçen çeyrek'→prev_quarter, 'geçen/önceki yıl'→prev_year, 'dün'→yesterday."
     )
     json_schema = {
         "type": "object",
         "properties": {
             "period": {
                 "type": "string",
-                "enum": ["today", "week", "month", "quarter", "year"],
+                "enum": ["today", "yesterday", "week", "prev_week", "month",
+                         "prev_month", "quarter", "prev_quarter", "year", "prev_year"],
             },
             "start_date": {"type": "string", "description": "YYYY-MM-DD"},
             "end_date": {"type": "string", "description": "YYYY-MM-DD"},

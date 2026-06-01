@@ -20,6 +20,8 @@ class GetSalesSummary(models.AbstractModel):
         "Türkçe eşlemeler: 'bugün'→today, 'bu hafta'→week, "
         "'bu ay'/'aylık'/'bu ayın'→month, 'bu çeyrek'/'üç aylık'→quarter, "
         "'bu yıl'/'yıllık'/'bu senenin'→year. "
+        "GEÇMİŞ dönem: 'geçen/önceki ay'→prev_month, 'geçen hafta'→prev_week, "
+        "'geçen çeyrek'→prev_quarter, 'geçen/önceki yıl'→prev_year, 'dün'→yesterday. "
         "Özel tarih aralığı istenirse start_date ve end_date (YYYY-MM-DD) kullan. "
         "operation: 'total'=tek satır toplam ciro, 'trend'=aylık kırılım, "
         "'ranking'=müşteri bazında sıralama."
@@ -29,8 +31,9 @@ class GetSalesSummary(models.AbstractModel):
         "properties": {
             "period": {
                 "type": "string",
-                "enum": ["today", "week", "month", "quarter", "year"],
-                "description": "Hazır dönem seçimi. Belirtilirse start_date/end_date yok sayılır.",
+                "enum": ["today", "yesterday", "week", "prev_week", "month",
+                         "prev_month", "quarter", "prev_quarter", "year", "prev_year"],
+                "description": "Hazır dönem seçimi. 'geçen ay' için prev_month. Belirtilirse start_date/end_date yok sayılır.",
             },
             "start_date": {
                 "type": "string",
