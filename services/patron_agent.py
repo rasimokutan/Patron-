@@ -378,23 +378,38 @@ class PatronAgent(models.AbstractModel):
                         else:
                             final_text = content
                     else:
-                        # tool_calls_audit dolu ama HIC basarili yok (hepsi error).
-                        # v540: Bu durumda model genellikle "123,456 TL", "987,654 TL"
-                        # gibi seri-dijit placeholder rakamlar uydurur (eval audit
-                        # case [43,45,47,48]). Content'te 4+ basamakli sayi varsa
-                        # deterministik "veri okunamadi" mesaji don.
-                        if self._content_has_placeholder_numbers(content):
-                            errors = [
-                                (a.get("name") or "?") for a in tool_calls_audit
-                                if a.get("status") != "success"
-                            ]
-                            tool_list = ", ".join(sorted(set(errors))[:3]) or "tool"
-                            final_text = _(
-                                "Sorunuza yanit uretirken veriye erisemedim "
-                                "(%s basarisiz oldu). Lutfen soruyu farkli "
-                                "bicimde sorar misiniz veya kisa sure sonra "
-                                "tekrar deneyin."
-                            ) % tool_list
+                        # Basarili tool YOK. Iki alt-durum:
+                        #  (a) tool_calls_audit dolu ama hepsi error (v540)
+                        #  (b) tool_calls_audit BOS — model hic tool cagirmadan
+                        #      cevap uretti (danisman stres-testi #715/#716:
+                        #      pre-tool fabrication). Her ikisinde de content'te
+                        #      uydurma sinyali (4+ basamak sayi VEYA '[...]'
+                        #      sablon) varsa deterministik fallback don.
+                        if self._content_looks_fabricated(content):
+                            # Once prior tur'un gercek tool verisinden ozet dene
+                            prior = self._fallback_summary_from_tool(conv)
+                            if prior:
+                                final_text = prior
+                            elif tool_calls_audit:
+                                errors = [
+                                    (a.get("name") or "?") for a in tool_calls_audit
+                                    if a.get("status") != "success"
+                                ]
+                                tool_list = ", ".join(sorted(set(errors))[:3]) or "tool"
+                                final_text = _(
+                                    "Sorunuza yanit uretirken veriye erisemedim "
+                                    "(%s basarisiz oldu). Lutfen soruyu farkli "
+                                    "bicimde sorar misiniz veya kisa sure sonra "
+                                    "tekrar deneyin."
+                                ) % tool_list
+                            else:
+                                # Hic tool cagrilmadi + uydurma sinyali → saf halu
+                                final_text = _(
+                                    "Bu soruya gercek verilere bakmadan sayisal "
+                                    "yanit veremem. Lutfen soruyu biraz daha "
+                                    "somut sorar misiniz (orn. donem, urun adi "
+                                    "veya hesap turu)?"
+                                )
                         else:
                             final_text = content
                 break
@@ -852,6 +867,12 @@ class PatronAgent(models.AbstractModel):
 
     # Regex: 4+ basamakli ardisik sayi (dijit-serisi placeholder tespiti icin)
     _DIGIT_RUN_RE = re.compile(r"\b\d[\d.,]{3,}\b")
+    # Regex: kose-parantez sablon yer-tutucu — icinde en az bir harf olan [...]
+    # ornek: "[Son degeri girin]", "[Toplam deger]", "[Para kaybi]". Danisman
+    # stres-testi #716: model tool cagirmadan bilanco "sablonu" uydurdu.
+    _BRACKET_PH_RE = re.compile(
+        r"\[[^\]\n]*[A-Za-zÇĞİÖŞÜçğıöşü][^\]\n]*\]"
+    )
 
     @api.model
     def _content_has_placeholder_numbers(self, content):
@@ -862,6 +883,21 @@ class PatronAgent(models.AbstractModel):
         if not content:
             return False
         return bool(self._DIGIT_RUN_RE.search(content))
+
+    @api.model
+    def _content_looks_fabricated(self, content):
+        """Tool verisi olmadan uretilen metinde uydurma sinyali var mi?
+
+        Iki kalip: (1) 4+ basamakli sayi (uydurma rakam), (2) kose-parantez
+        sablon yer-tutucu '[...]'. Danisman stres-testi (#715/#716) ikisini de
+        acdi: '750.000/450.000/300.000' (rakam) ve '[Son degeri girin]' (sablon).
+        """
+        if not content:
+            return False
+        return bool(
+            self._DIGIT_RUN_RE.search(content)
+            or self._BRACKET_PH_RE.search(content)
+        )
 
     def _fallback_summary_from_tool(self, conv):
         """Tur limiti aştığında: konuşmadaki son başarılı tool sonucundan deterministik
