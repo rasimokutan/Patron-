@@ -589,6 +589,43 @@ Rapor §10.3'ten + proje içi hedeflerden:
 
 ---
 
+## 🗓️ Seans 28 — 2026-06-01 — v490→v560 Konsolidasyon (Halü Guard + Routing Pin + Debug Drawer)
+
+**Odak:** Baseline (Aksiyon D) sonrası gerçek-diyalog iterasyonlarının teslim sürümüne
+toparlanması, commit/push ve tez §8/§11 güncellemesi.
+
+> Not: Bu kayıt, Seans 17–27 ile bu kayıt arasında PROGRESS.md'ye işlenmemiş ama
+> commit + memory'de izlenen v490→v560 yayını özetler. Detaylı kararlar git geçmişi
+> ve `memory/` dosyalarında.
+
+### Yapılanlar
+- **v490–v540 (anti-halüsinasyon yayı):** `is_certain_erp_question` + text↔tool-data
+  tutarlılık (v490); dict-period crash + tool-mazeret + chitchat fix (v500);
+  `excuse_phrases` + prior-tool fallback özet (v530); read_group `__count→id` (v530.1);
+  tüm-fail audit + 4+ basamak placeholder guard (v540). v540 eval: 100/100 çalıştı,
+  halü 29→14 (−%52), P95 −%37.
+- **v541–v560 (deterministik routing pin):** keyword-pin + `_AUTHORITATIVE_PINS`
+  enjeksiyon + `forced_tool` direktifi + auto-execute (v541, 4 tool grubu 29/29);
+  `any`/`all`-mode AND-pin + `_DIGIT_STRIP_RE` + 5 yeni pin + "kâr" daraltma (v560).
+- **v550 (gözlemlenebilirlik):** 🐛 Debug drawer + `/patron/trace` endpoint
+  (son turun tool_calls/tool_result zinciri).
+- **Commit/push:** kod `e32394a` (v550+v560, 7 dosya, smoke 29/29 yeşil).
+- **Tez:** §11'e "11.7b Baseline Sonrası İterasyon Yayı" (halü guard + routing pin +
+  observability); §8'e "8.9b Deterministik Keyword-Pin Katmanı" + "8.9c Debug Drawer".
+- **Manifest:** `19.0.5.4.1` → **`19.0.5.6.0`**
+
+### Kabul Kriterleri
+- [x] `smoke_pin_v550_offline.py` 29/29 doğru
+- [x] Kod commit + push (e32394a)
+- [x] Tez §8 + §11 son güncellemelerle uyumlu
+
+### Bir Sonraki Seans (Verim Artırma)
+- 4. halü kalıbı: tool `status=error` + LLM mazeret → deterministik hata özeti (v510 TODO)
+- `get_purchase_summary` `siparis_count=0` field mapping (v530 yan TODO)
+- UI `conv_id` gönderimi (context guard tam çalışması — v510 frontend TODO)
+
+---
+
 ## 🗓️ Seans 27 — 2026-04-26 (Gün 27, Hafta 4) — Tez §10 + §15 + Ek B Drafts (Implementation, Sonuç, Golden Set)
 
 **Odak:** E bölümü kapanış üçlüsü — bağımsız üçü tek seansta.

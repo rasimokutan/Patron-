@@ -122,6 +122,57 @@ Yanıt: Elimizdeki hammaddeyle en fazla 3,980 adet Basic T-Shirt üretebilirsini
 4. **Agent path için chitchat bypass kritik**: history-aware agent, sosyal sorularda
    geçmiş tool çıktısını yeni soruya cevap olarak yorumlama eğiliminde.
 
+## 11.7b Baseline Sonrası İterasyon Yayı (v490 → v560)
+
+Aksiyon A–D ile elde edilen kazanım kalıcı oldu; ancak gerçek diyaloglarda
+(`patron.conversation` kayıtları üzerinden) ortaya çıkan iki yeni kusur sınıfı
+ardışık sürümlerde kapatıldı. Bu alt-bölüm, tezin "iteratif iyileştirme"
+anlatısını baseline'dan teslim sürümüne bağlayan zinciri özetler.
+
+### 11.7b.1 Anti-halüsinasyon guard yayı
+
+| Sürüm | Eklenen savunma | Yakaladığı kalıp |
+|---|---|---|
+| v490 | `is_certain_erp_question` (keyword + yüksek güven + tool yoksa → fallback); text ↔ tool-data tutarlılık | "kaydedilmedi" tipi uydurma + veri yokken metin üretme |
+| v500 | dict-period çökme + tool-mazeret + chitchat yanlış-sınıf düzeltmesi | mode=agent eval'de 17 halü → 0 |
+| v530 | `excuse_phrases` ("-mak gerek" varyantları) + önceki tool verisinden fallback özet | "şunu yapmak gerekir" mazeret cümleleri |
+| v540 | tüm-tool-başarısız audit + 4+ basamaklı sayı dizisi (placeholder) tespiti | uydurma rakam/ID placeholder'ları |
+
+v540 doğrulama eval'i (100 soru): **0 çalışma hatası, halüsinasyon sinyali
+29 → 14 (−%52), P95 −%37**. Manuel incelemede kalan gerçek halü ≈ 5 — hepsi
+"tool `status=error` + LLM mazeret" 4. kalıbına ait (gelecek iş olarak işaretlendi).
+
+### 11.7b.2 Deterministik keyword-pin routing (v541 → v560)
+
+Aksiyon D intent-bazlı tool filtreleme sağladı; ancak 7B model **doğru domain
+içinde bile yanlış tool**'u seçebiliyordu (ör. "Basic T-Shirt kârımız" →
+`get_sales_forecast`). Çözüm, intent katmanının üstüne **deterministik bir
+keyword-pin katmanı** eklemek oldu (§8.11):
+
+- **v541** — sıralı keyword-pin + `_AUTHORITATIVE_PINS` enjeksiyonu (intent listeyi
+  `query_database`'e indirse bile registry'den dedicated tool şemasını zorla çeker)
+  + `forced_tool` direktifi (modele "SADECE bu tool'u çağır") + auto-execute güvenlik
+  ağı. 4 tool grubunda: low-stock 8/8, müşteri/tedarikçi bakiye 11/11, cashflow 10/10.
+- **v560** — pin motoru `any`-mode + yeni **`all`-mode (AND)** ile gürültüyü ayıkladı;
+  `_DIGIT_STRIP_RE` ile araya rakam giren ifadeler ("satan **10** ürünü" → "satan ürünü")
+  substring eşleşmesini geri kazandı; 5 yeni otoriter pin (`get_sales_by_product`,
+  `get_accounting_summary`, `get_mrp_summary`, `get_production_pipeline` + low-stock/cashflow);
+  "kâr" pini daraltıldı (generic SQL'e kaçıp ciro döndürme bug'ı giderildi).
+
+Offline pin regresyon kümesi (`scripts/smoke_pin_v550_offline.py`): **29/29 doğru**;
+canlı doğrulama 5/5. Bu, §11.5'teki gözlemi pekiştirir: **küçük modellerde
+yönlendirme ne kadar deterministik (fiziksel kısıt) olursa, doğruluk o kadar
+güvenilir** — prompt-tabanlı ipuçları tek başına yetersizdir.
+
+### 11.7b.3 Gözlemlenebilirlik (v550 Debug Drawer)
+
+İteratif hata ayıklamayı hızlandırmak için arayüze bir **🐛 Debug çekmecesi**
+eklendi: `/patron/trace` endpoint'i, son turun `tool_calls` ve `tool_result`
+zincirini yapısal olarak döndürür (`conversation_id`/`session_token` ile son N
+tur çözülür). Bu, tezde rapor edilen halü/routing bulgularının çoğunun **canlı
+diyalog üzerinden** teşhis edilmesini mümkün kıldı; eval JSONL'lerine ek olarak
+oturum-içi kök-neden analizi sağladı.
+
 ## 11.8 Sınırlılıklar
 
 - HTTP hatası (Odoo crash) eval sırasında 3-5 soruda sporadik gözlendi. Production

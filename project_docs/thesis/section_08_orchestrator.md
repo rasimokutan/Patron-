@@ -223,6 +223,49 @@ modları ayrı ayrı koşturur (`run_eval.py --mode {fast|auto|agent}`).
 Hiçbir hata UI'yi çökertmez; her durumda kullanıcı "ne oldu" hakkında
 bir mesaj alır.
 
+## 8.9b Deterministik Keyword-Pin Katmanı (Routing Sertleştirme)
+
+Intent-bazlı tool filtreleme (§11.4 Aksiyon D) yanlış tool seçimini büyük
+ölçüde önlese de, 7B model **doğru domain içinde** bile zaman zaman yanlış
+tool'a kayabiliyordu. Bunun üzerine, ReAct turundan **önce** çalışan
+deterministik bir pin katmanı eklendi: `PatronAgent._pin_tools_by_keyword`.
+
+Çalışma mantığı:
+
+1. **Normalizasyon** — soru küçük harfe çevrilir, Türkçe diakritikler sadeleştirilir
+   (`ş→s, ı→i, ç→c, ğ→g, ü→u, ö→o`).
+2. **Digit-strip** — `_DIGIT_STRIP_RE` ile rakamlar boşlukla değiştirilip sıkıştırılır:
+   "satan **10** ürünü" → "satan ürünü". Böylece araya sayı giren ifadelerde bigram
+   substring eşleşmesi geri kazanılır (v560 bulgusu).
+3. **Pin eşleşmesi** — `_KEYWORD_TOOL_HINTS` kayıtları iki modda değerlendirilir:
+   - `any`-mode (varsayılan): keyword'lerden biri geçerse eşleşir.
+   - `all`-mode (AND): TÜM keyword'ler geçmek zorunda — gürültülü kısa kelimelerin
+     yanlış-pozitifini engeller.
+4. **Sert pin** — eşleşirse tool listesi **yalnızca** hedef tool'a daraltılır;
+   `query_database` fallback'i bile dışarıda bırakılır (küçük model "kâr" sorusunda
+   generic SQL'e kaçıp ciro döndürüyordu).
+5. **Otoriter enjeksiyon** — hedef tool `_AUTHORITATIVE_PINS` kümesindeyse ve intent
+   listeyi `query_database`'e indirmişse, şema doğrudan registry'den çekilip zorlanır.
+   Aksi halde dedicated tool fiziksel olarak hiç seçilemezdi (v541 bulgusu).
+
+Eşleşen tek tool, `forced_tool` olarak ReAct turuna geçirilir; system content'ine
+"ZORUNLU: SADECE '<tool>' tool'unu çağır" direktifi enjekte edilir ve bir
+auto-execute güvenlik ağı modelin yine de boş tur dönmesine karşı tool'u koşturur.
+
+Bu katman §11.5'teki gözlemin operasyonel karşılığıdır: **seçim kümesini fiziksel
+olarak kısıtlamak, prompt-tabanlı yönlendirmeden daha güvenilirdir.** Offline
+regresyon (`scripts/smoke_pin_v550_offline.py`) 29/29, canlı doğrulama 5/5.
+
+## 8.9c Gözlemlenebilirlik — Debug Drawer ve /patron/trace
+
+Geliştirme ve tez hata-ayıklama döngüsünü hızlandırmak için arayüze sağdan açılan
+bir **Debug çekmecesi** (🐛) eklendi. Bağlı endpoint `/patron/trace`,
+`conversation_id` veya `session_token` ile son N turu çözer ve her tur için
+`tool_calls` (model hangi tool'u hangi argümanlarla çağırdı) + `tool_result`
+(tool ne döndürdü) zincirini yapısal JSON olarak döndürür. Bu, intent →
+pin → tool → veri → metin hattındaki kopmaları canlı diyalog üzerinden teşhis
+etmeyi sağlar; eval JSONL'lerine ek bir gözlemlenebilirlik katmanıdır.
+
 ## 8.10 Bölüm Çıkışı
 
 Hibrit orchestrator PATRON!'un **performans-esneklik dengesini**
