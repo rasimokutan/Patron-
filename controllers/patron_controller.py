@@ -760,6 +760,98 @@ class PatronController(http.Controller):
         return self._ok({"updated": len(events)})
 
     # =========================================================
+    # TRACE — debug paneli için yapılandırılmış konuşma kaydı
+    # =========================================================
+    @http.route(
+        "/patron/trace",
+        type="json",
+        auth="user",
+        methods=["POST"],
+        csrf=False,
+    )
+    def trace(self, conversation_id=None, session_token=None, limit=30, **kwargs):
+        """Bir konuşmanın son N mesajını yapısal döndürür (UI debug paneli için).
+
+        Her mesaj: sequence, role, content, tool_name, tool_calls, tool_result.
+        Frontend bu veriyi "doğru tool seçildi mi / ne çağrıldı / ne döndü / nasıl
+        yorumlandı" sorularını okumak için kullanır.
+        """
+        try:
+            self._require_patron()
+        except AccessError as ae:
+            return self._err(str(ae), code="forbidden")
+
+        env = request.env
+        conv = None
+        try:
+            if conversation_id:
+                cand = env["patron.conversation"].browse(int(conversation_id))
+                if cand.exists() and cand.user_id.id == env.user.id:
+                    conv = cand
+            if not conv and session_token:
+                conv = env["patron.conversation"].search([
+                    ("user_id", "=", env.user.id),
+                    ("session_token", "=", session_token),
+                ], order="id desc", limit=1)
+        except Exception as exc:
+            _logger.exception("PATRON! trace lookup hatası")
+            return self._err(_("Trace okunamadı: %s") % str(exc))
+
+        if not conv:
+            return self._ok({"conversation_id": None, "messages": [], "count": 0})
+
+        try:
+            lim = max(1, min(int(limit or 30), 100))
+        except (TypeError, ValueError):
+            lim = 30
+
+        msgs = conv.message_ids.sorted("sequence")
+        if len(msgs) > lim:
+            msgs = msgs[-lim:]
+
+        out = []
+        for m in msgs:
+            tool_result = m.tool_result or None
+            # tool_result büyük olabilir — kısalt
+            tr_summary = None
+            if isinstance(tool_result, dict):
+                tr_summary = {
+                    "ok": tool_result.get("ok"),
+                    "status": tool_result.get("status"),
+                    "error": tool_result.get("error"),
+                }
+                data = tool_result.get("data")
+                if isinstance(data, list):
+                    tr_summary["data_rows"] = len(data)
+                    tr_summary["data_preview"] = data[:5]
+                elif isinstance(data, dict):
+                    tr_summary["data_keys"] = list(data.keys())[:20]
+                    tr_summary["data_preview"] = {
+                        k: data[k] for k in list(data.keys())[:8]
+                    }
+                elif data is not None:
+                    tr_summary["data_preview"] = data
+            out.append({
+                "id": m.id,
+                "sequence": m.sequence,
+                "role": m.role,
+                "content": (m.content or "")[:4000],
+                "tool_name": m.tool_name or None,
+                "tool_calls": m.tool_calls or None,
+                "tool_result_full": tool_result,
+                "tool_result_summary": tr_summary,
+                "create_date": m.create_date and m.create_date.isoformat() or None,
+            })
+
+        return self._ok({
+            "conversation_id": conv.id,
+            "session_token": conv.session_token,
+            "title": conv.name or "",
+            "count": len(out),
+            "messages": out,
+        })
+
+    # =========================================================
     # AGENT PATH — patron.agent (ReAct tool-calling) adaptörü
     # =========================================================
     def _ask_via_agent(self, question, session_token, conversation_id, started):

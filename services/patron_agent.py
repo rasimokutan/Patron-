@@ -662,7 +662,16 @@ class PatronAgent(models.AbstractModel):
     # any(kw in q_norm) ilk eşleşeni seçer; "azalan stoklar" gibi sorular
     # hem düşük-stok hem generic "stok" pin'ine uyar — düşük-stok önce gelmeli.
     _KEYWORD_TOOL_HINTS = [
-        ({"kar", "karli", "karliligi", "marj", "margin", "profit"}, "get_product_margin"),
+        # v550 fix: "kar" tek başına çok generic — "yukarı"/"karaya"/"karşılaştır"
+        # gibi kelimelerin içinde geçince false-positive (eval id 8: "Satış trendi
+        # yukarı mı aşağı mı" → product_margin'e kaçıyordu). Spesifik Türkçe ek
+        # formları + "marj/margin/profit" güvenli.
+        ({"karli", "karliligi", "karini", "karina", "karinda", "karindan",
+          "karimiz", "karim", "karimi", "karinin",
+          "marj", "margin", "profit",
+          "kar nedir", "kar miktari", "kar orani", "kar marji",
+          "kar rakami", "ne kadar kar", "ne kar ", "kar ne kadar"},
+         "get_product_margin"),
         # Düşük/kritik stok — generic "stok" pin'inden ÖNCE (v541 fix).
         # Aksi halde "kritik stok"/"azalan stok"/"stok uyarisi" soruları "stok"
         # içerdiği için get_stock_levels'a pinlenip get_low_stock_alert'i
@@ -694,16 +703,64 @@ class PatronAgent(models.AbstractModel):
           "alacagimiz musteri", "musteri alacak", "en cok alacak",
           "tahsil edilecek", "firma bakiye", "firmanin bakiye",
           "bakiyesi nedir", "bakiye nedir"}, "get_customer_balance"),
+        # Muhasebe özeti (P&L tonlu agregat) — cashflow'tan ÖNCE,
+        # "toplam gelir/gider" cashflow'taki "gelir gider"e takılmasın diye (v550 fix #3).
+        # Eval: "Toplam gelirlerimiz" → sales_summary, "Toplam giderlerimiz" → cashflow
+        # dönüyordu; bu pin'le accounting_summary'ye otoriter çekilir.
+        ({"toplam gelir", "toplam gelirler", "toplam gider", "toplam giderler",
+          "kar zarar", "kar/zarar", "kar-zarar", "p&l", "p ve l",
+          "net kar", "donem sonuc", "donemsel sonuc", "muhasebe ozet",
+          "gelir gider rapor", "gelir-gider rapor", "mali tablo", "mali ozet"},
+         "get_accounting_summary"),
         # Nakit akışı — generic "alacak/tahsil" (aged_receivables) ve "stok"
         # pin'lerinden ÖNCE; aksi halde "tahsilat ve ödemelerin özeti" → "tahsil"
         # yüzünden aged_receivables'a kaçar (v541 fix #3). Statik bakiye değil,
         # dönemsel akış (para giriş/çıkış, net nakit, future inflow/outflow).
+        # v550: "gelir gider" buradan KALDIRILDI — accounting_summary pin'ine taşındı
+        # (toplam P&L sorularını cashflow'a çekmemek için).
         ({"nakit akis", "para akis", "para akisi", "net nakit", "nakit pozisyon",
-          "kasa", "cashflow", "para giris", "para cikis", "gelir gider",
+          "kasa", "cashflow", "para giris", "para cikis",
           "likidite", "nakit durum", "tahsilat ve odeme", "tahsilat ve odemeler",
           "odemelerin ozeti", "ne kadar gelecek", "gunde gelecek",
           "gunde odenecek", "odenecekler"}, "get_cashflow_summary"),
-        ({"stok", "envanter"}, "get_stock_levels"),
+        # ÜRETİM PIPELINE — mrp_summary'den ÖNCE (daha spesifik).
+        # "üretimde hangi/olan" gibi "şu an akan iş" sinyalleri pipeline'a ait;
+        # "üretim durumu/özet/üretilen ürün" agregat → mrp_summary (v550 fix #2).
+        # Eval: [69] "Üretimde hangi ürünler var" → mrp_summary dönüyordu.
+        ({"uretimde olan", "uretimde hangi", "uretim hatti",
+          "devam eden uretim", "acik uretim", "acik mo",
+          "suanki uretim", "su anki uretim", "calisan uretim",
+          "pipeline", "uretim akisi"}, "get_production_pipeline"),
+        # MRP ÖZET — agregat üretim sayıları/durumları.
+        # Eval: [67] "Üretim durumumuz nasıl" → pipeline; [70] "Bu ay üretilen
+        # ürünler" → sales_summary dönüyordu.
+        ({"uretim durum", "uretim ozet", "uretilen urun",
+          "uretilen urunler", "toplam uretim", "kac mo",
+          "uretim performans", "uretim raporu",
+          "bu ay uretilen", "bugune kadar uretilen",
+          "ne uretildi", "uretim sayisi", "uretim adedi"},
+         "get_mrp_summary"),
+        # ÜRÜN RANKING / SATIŞ DETAY — top_customers ile karışmamak için AND mode.
+        # Hem "satilan/satan/performans/populer/gelir" hem de "urun/urunler/urunu"
+        # geçmeli. Eval: [11/12/14/19/20/78] hep top_customers'a kaçıyordu (v550 fix #1).
+        ({"satan", "urun"},      "get_sales_by_product", "all"),
+        ({"satan", "urunu"},     "get_sales_by_product", "all"),
+        ({"satan", "urunler"},   "get_sales_by_product", "all"),
+        ({"satilan", "urun"},    "get_sales_by_product", "all"),
+        ({"satilan", "urunu"},   "get_sales_by_product", "all"),
+        ({"satilan", "urunler"}, "get_sales_by_product", "all"),
+        ({"populer", "urun"},    "get_sales_by_product", "all"),
+        ({"populer", "urunler"}, "get_sales_by_product", "all"),
+        ({"performans", "urun"},   "get_sales_by_product", "all"),
+        ({"performans", "urunler"}, "get_sales_by_product", "all"),
+        ({"gelir getiren", "urun"}, "get_sales_by_product", "all"),
+        ({"gelir getiren", "urunler"}, "get_sales_by_product", "all"),
+        ({"gelir", "ne urun"},   "get_sales_by_product", "all"),
+        ({"hangi urun", "satis"}, "get_sales_by_product", "all"),
+        # v550 fix: "stogumuz/stogum/stogun" Türkçe ekleri — düşük stok pin'i
+        # listede önce olduğu için "stogu az" oraya, generic "stogu" buraya düşer.
+        ({"stok", "envanter", "stogu", "stogum", "stogumuz", "stogun"},
+         "get_stock_levels"),
         ({"son siparis", "son siparisler", "son alinan"}, "get_recent_orders"),
         ({"alacak", "tahsil"}, "get_aged_receivables"),
     ]
@@ -723,7 +780,18 @@ class PatronAgent(models.AbstractModel):
     # Authoritative yapınca cashflow keyword'ü eşleşince zorla seçilir.
     # NEG güvenli: "ne kadar gelecek" bitişik eşleşir (="ne kadar satış
     # gelecek"i YAKALAMAZ); custom_query sorularında cashflow keyword'ü yok.
-    _AUTHORITATIVE_PINS = {"get_low_stock_alert", "get_cashflow_summary"}
+    # v550: get_accounting_summary, get_mrp_summary, get_production_pipeline,
+    # get_sales_by_product eklendi — intent custom_query/farklı domain'e
+    # düşse bile registry'den şema çekilip ZORLA seçilir.
+    _AUTHORITATIVE_PINS = {
+        "get_low_stock_alert", "get_cashflow_summary",
+        "get_accounting_summary", "get_mrp_summary",
+        "get_production_pipeline", "get_sales_by_product",
+    }
+
+    # v550: rakamları ayıklamak için (substring eşleşmesi "satan 10 urun"
+    # gibi araya rakam giren ifadelerde fail oluyordu).
+    _DIGIT_STRIP_RE = re.compile(r"\d+")
 
     @api.model
     def _pin_tools_by_keyword(self, question, tools_schema):
@@ -732,6 +800,10 @@ class PatronAgent(models.AbstractModel):
         Eval bulgusu: 'basic t-shirt karımız' → LLM get_sales_forecast seçti
         (yanlış). Brutal keyword-pinning ile margin-tool'u listenin en başına
         koyup gürültüyü ayıkla.
+
+        Pin entry biçimi:
+            ({keywords}, target_tool)             → any-mode (default)
+            ({keywords}, target_tool, "all")      → all-mode (TÜM kw'ler şart)
         """
         if not tools_schema:
             return tools_schema
@@ -741,8 +813,22 @@ class PatronAgent(models.AbstractModel):
             q.replace("ş", "s").replace("ı", "i").replace("ç", "c")
              .replace("ğ", "g").replace("ü", "u").replace("ö", "o")
         )
-        for keywords, target_tool in self._KEYWORD_TOOL_HINTS:
-            if any(kw in q_norm for kw in keywords):
+        # v550: rakamları boşlukla değiştir + sıkıştır — "satan 10 urunu" →
+        # "satan urunu" olur, böylece "satan urun" bigram substring'i eşleşir.
+        q_clean = self._DIGIT_STRIP_RE.sub(" ", q_norm)
+        q_clean = " ".join(q_clean.split())
+
+        for entry in self._KEYWORD_TOOL_HINTS:
+            if len(entry) == 3:
+                keywords, target_tool, mode = entry
+            else:
+                keywords, target_tool = entry
+                mode = "any"
+            if mode == "all":
+                matched = all(kw in q_clean for kw in keywords)
+            else:
+                matched = any(kw in q_clean for kw in keywords)
+            if matched:
                 pinned = [
                     s for s in tools_schema
                     if (s.get("function") or {}).get("name") == target_tool

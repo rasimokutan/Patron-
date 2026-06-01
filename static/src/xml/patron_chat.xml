@@ -61,6 +61,12 @@
                         <i class="fa fa-plus-circle"/>
                         Yeni Sohbet
                     </button>
+                    <button class="btn btn-sm"
+                            t-att-class="state.debug.open ? 'btn-warning' : 'btn-outline-warning'"
+                            t-on-click="() => this.onToggleDebug()"
+                            title="Son sorgunun tool izini göster (hangi tool, ne arg, ne sonuç)">
+                        <i class="fa fa-bug"/> Debug
+                    </button>
                 </div>
             </div>
 
@@ -105,6 +111,9 @@
                     </ul>
                 </div>
             </t>
+
+            <!-- MESAJ + DEBUG ALANI -->
+            <div class="o_patron_body" t-att-class="state.debug.open ? 'o_debug_open' : ''">
 
             <!-- MESAJ LİSTESİ -->
             <div class="o_patron_messages" t-ref="messageList">
@@ -201,6 +210,98 @@
                     </div>
                 </t>
             </div>
+
+            <!-- DEBUG DRAWER -->
+            <t t-if="state.debug.open">
+                <aside class="o_patron_debug_drawer">
+                    <div class="o_patron_debug_head">
+                        <span class="o_patron_debug_title">
+                            <i class="fa fa-bug"/> Debug — Tool İzi
+                        </span>
+                        <div class="o_patron_debug_actions">
+                            <button class="btn btn-sm btn-light"
+                                    t-on-click="() => this._refreshTrace()"
+                                    title="Yenile">
+                                <i class="fa fa-refresh"/>
+                            </button>
+                            <button class="btn btn-sm btn-light"
+                                    t-on-click="() => this.onToggleDebug()"
+                                    title="Kapat">
+                                <i class="fa fa-times"/>
+                            </button>
+                        </div>
+                    </div>
+                    <t t-if="state.debug.loading">
+                        <div class="o_patron_debug_loading">
+                            <i class="fa fa-spinner fa-spin"/> Yükleniyor…
+                        </div>
+                    </t>
+                    <t t-elif="!state.debug.messages.length">
+                        <div class="o_patron_debug_empty">
+                            Henüz iz yok. Bir soru sorduktan sonra burada
+                            <strong>hangi tool seçildi, hangi argümanlarla çağrıldı,
+                            ne döndü, asistan nasıl yorumladı</strong> görünür.
+                        </div>
+                    </t>
+                    <t t-else="">
+                        <div class="o_patron_debug_list">
+                            <t t-foreach="state.debug.messages" t-as="tm" t-key="tm.id">
+                                <div class="o_patron_trace_item"
+                                     t-att-class="'o_role_' + tm.role">
+                                    <div class="o_patron_trace_head">
+                                        <span class="o_patron_trace_seq">#<t t-esc="tm.sequence"/></span>
+                                        <span class="o_patron_trace_role" t-esc="formatRole(tm.role)"/>
+                                        <span class="o_patron_trace_badge" t-esc="traceItemBadge(tm)"/>
+                                    </div>
+                                    <t t-if="tm.content">
+                                        <div class="o_patron_trace_content" t-esc="tm.content"/>
+                                    </t>
+                                    <t t-if="tm.role === 'assistant' and tm.tool_calls">
+                                        <div class="o_patron_trace_block">
+                                            <div class="o_patron_trace_label">Tool çağrıları:</div>
+                                            <t t-foreach="tm.tool_calls" t-as="tc" t-key="tc_index">
+                                                <div class="o_patron_trace_toolcall">
+                                                    <code>
+                                                        <t t-esc="(tc.function and tc.function.name) or tc.name or '?'"/>
+                                                    </code>
+                                                    <pre class="o_patron_trace_args" t-esc="formatJson((tc.function and tc.function.arguments) or tc.arguments or {})"/>
+                                                </div>
+                                            </t>
+                                        </div>
+                                    </t>
+                                    <t t-if="tm.role === 'tool' and tm.tool_result_summary">
+                                        <div class="o_patron_trace_block">
+                                            <div class="o_patron_trace_label">Sonuç özeti:</div>
+                                            <pre class="o_patron_trace_summary" t-esc="formatJson(tm.tool_result_summary)"/>
+                                        </div>
+                                    </t>
+                                    <t t-if="tm.tool_result_full">
+                                        <div class="o_patron_trace_block">
+                                            <button class="btn btn-sm btn-link o_patron_trace_toggle"
+                                                    t-on-click="() => this.onToggleTraceItem(tm.id)">
+                                                <t t-if="state.debug.expandedIds[tm.id]">
+                                                    <i class="fa fa-caret-down"/> Ham veriyi gizle
+                                                </t>
+                                                <t t-else="">
+                                                    <i class="fa fa-caret-right"/> Ham veriyi göster
+                                                </t>
+                                            </button>
+                                            <t t-if="state.debug.expandedIds[tm.id]">
+                                                <pre class="o_patron_trace_raw" t-esc="formatJson(tm.tool_result_full)"/>
+                                            </t>
+                                        </div>
+                                    </t>
+                                    <div class="o_patron_trace_foot">
+                                        <small t-esc="tm.create_date"/>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+                    </t>
+                </aside>
+            </t>
+
+            </div><!-- /o_patron_body -->
 
             <!-- ÖNERİ ÇİPLERİ -->
             <t t-if="state.messages.length &lt;= 1">

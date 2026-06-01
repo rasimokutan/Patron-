@@ -37,6 +37,13 @@ export class PatronChat extends Component {
             mode: "auto",
             ollama: { ok: null, model: null, url: null },
             alerts: { items: [], dismissed: false },
+            // Debug drawer: sağdan açılır panel, son turun tool izini gösterir
+            debug: {
+                open: false,
+                loading: false,
+                messages: [],   // /patron/trace dönen yapılandırılmış mesajlar
+                expandedIds: {},// { [msg.id]: true } — ham JSON'ı genişletilmişler
+            },
             suggestions: [
                 _t("Bu ay en çok satış yapan 5 müşteri kim?"),
                 _t("Geçen çeyrekte aylık ciro trendi nasıl?"),
@@ -186,6 +193,11 @@ export class PatronChat extends Component {
                 // DOM render tamamlansın
                 await Promise.resolve();
                 setTimeout(() => this._renderChart(assistantId, result.chart), 30);
+            }
+
+            // Debug drawer açıksa son turun izini yenile
+            if (this.state.debug.open) {
+                this._refreshTrace();
             }
         } catch (err) {
             this._removeMessage(typingId);
@@ -389,6 +401,79 @@ export class PatronChat extends Component {
 
     onDismissAlerts() {
         this.state.alerts.dismissed = true;
+    }
+
+    // =========================================================
+    // DEBUG DRAWER — sağ tarafta tool çağrılarını gösteren panel
+    // =========================================================
+    async onToggleDebug() {
+        this.state.debug.open = !this.state.debug.open;
+        if (this.state.debug.open) {
+            await this._refreshTrace();
+        }
+    }
+
+    async _refreshTrace() {
+        if (!this.state.conversationId) {
+            this.state.debug.messages = [];
+            return;
+        }
+        this.state.debug.loading = true;
+        try {
+            const res = await this.rpc("/patron/trace", {
+                conversation_id: this.state.conversationId,
+                session_token: this.state.sessionToken,
+                limit: 40,
+            });
+            if (res && res.ok && Array.isArray(res.messages)) {
+                this.state.debug.messages = res.messages;
+            } else {
+                this.state.debug.messages = [];
+            }
+        } catch (e) {
+            this.state.debug.messages = [];
+            this.notification.add(_t("Debug trace alınamadı."), { type: "warning" });
+        } finally {
+            this.state.debug.loading = false;
+        }
+    }
+
+    onToggleTraceItem(msgId) {
+        const cur = this.state.debug.expandedIds[msgId];
+        this.state.debug.expandedIds = Object.assign(
+            {}, this.state.debug.expandedIds, { [msgId]: !cur }
+        );
+    }
+
+    formatJson(obj) {
+        if (obj === null || obj === undefined) return "";
+        try {
+            return JSON.stringify(obj, null, 2);
+        } catch (e) {
+            return String(obj);
+        }
+    }
+
+    formatRole(role) {
+        const map = {
+            user: "👤 Kullanıcı",
+            assistant: "🤖 Asistan",
+            tool: "🔧 Tool",
+            system: "⚙️ Sistem",
+        };
+        return map[role] || role;
+    }
+
+    traceItemBadge(m) {
+        if (m.role === "tool") return m.tool_name || "tool";
+        if (m.role === "assistant" && m.tool_calls && m.tool_calls.length) {
+            const names = m.tool_calls
+                .map(tc => (tc.function && tc.function.name) || tc.name || "?")
+                .filter(Boolean);
+            return "→ " + names.join(", ");
+        }
+        if (m.role === "assistant") return "yanıt";
+        return "";
     }
 
     // =========================================================
