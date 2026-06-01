@@ -11,7 +11,7 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 # ---- patron_agent.py mirror ------------------------------------------------
 _AUTHORITATIVE_PINS = {
-    "get_low_stock_alert", "get_cashflow_summary",
+    "get_low_stock_alert", "get_cashflow_summary", "get_cash_balance",
     "get_accounting_summary", "get_mrp_summary",
     "get_production_pipeline", "get_sales_by_product",
 }
@@ -47,8 +47,17 @@ _KEYWORD_TOOL_HINTS = [
       "net kar", "donem sonuc", "donemsel sonuc", "muhasebe ozet",
       "gelir gider rapor", "gelir-gider rapor", "mali tablo", "mali ozet"},
      "get_accounting_summary"),
+    # v590: kasa/banka BAKIYE — cashflow'tan ONCE (danisman #715/#716)
+    ({"kasada", "kasamizda", "kasadaki", "kasa bakiye", "kasa bakiyesi",
+      "banka bakiye", "banka bakiyesi", "bankada", "bankadaki",
+      "nakit bakiye", "nakit bakiyesi", "nakit mevcud", "mevcut nakit",
+      "elimizde ne kadar", "elimizde nakit", "elimizde para",
+      "ne kadar paramiz", "ne kadar nakitimiz", "nakitimiz ne kadar",
+      "paramiz ne kadar", "ne kadar para var", "ne kadar nakit var",
+      "kac para", "kac liramiz", "likit pozisyon"},
+     "get_cash_balance"),
     ({"nakit akis", "para akis", "para akisi", "net nakit", "nakit pozisyon",
-      "kasa", "cashflow", "para giris", "para cikis",
+      "cashflow", "para giris", "para cikis",
       "likidite", "nakit durum", "tahsilat ve odeme", "tahsilat ve odemeler",
       "odemelerin ozeti", "ne kadar gelecek", "gunde gelecek",
       "gunde odenecek", "odenecekler"}, "get_cashflow_summary"),
@@ -130,6 +139,13 @@ CASES = [
     ("Net nakit pozisyonumuz?",                      "get_cashflow_summary"),
     ("Tahsilat ve ödemelerin özeti",                 "get_cashflow_summary"),
     ("Önümüzdeki 30 günde ne kadar gelecek?",        "get_cashflow_summary"),
+    # v590: KASA BAKİYE (danışman #715/#716) — cashflow'a DEĞİL cash_balance'a:
+    ("kasamızda ne kadar nakit var",                 "get_cash_balance"),
+    ("kasada nakitimiz ne kadar",                    "get_cash_balance"),
+    ("kasadaki nakit miktarını göster",              "get_cash_balance"),
+    ("banka bakiyemiz nedir",                        "get_cash_balance"),
+    ("elimizde ne kadar para var",                   "get_cash_balance"),
+    ("ne kadar paramız var",                         "get_cash_balance"),
     ("Basic T-Shirt karımız ne durumda?",            "get_product_margin"),
     ("Vadesi geçmiş faturalar",                      "get_overdue_invoices"),
     ("Stoğumuz yeterli mi?",                         "get_stock_levels"),

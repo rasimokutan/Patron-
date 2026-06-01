@@ -89,6 +89,8 @@ class PatronIntentService(models.AbstractModel):
             "alacak", "alacağı", "alacagi", "alacaklar", "alacaklarımız", "alacaklarimiz",
             "muhasebe", "mali",
             "kar", "kâr", "kazanç", "kazanc", "zarar",
+            "kasa", "kasada", "kasadaki", "kasamız", "kasamiz", "kasamızda", "kasamizda",
+            "banka", "bankada", "bankadaki", "kasa bakiyesi", "banka bakiyesi",
             "gelir tablosu", "nakit", "nakit akışı", "nakit akisi",
             "para akışı", "para akisi", "para akış", "para giriş", "para giris",
             "para çıkış", "para cikis", "likidite", "nakit pozisyon", "net nakit",

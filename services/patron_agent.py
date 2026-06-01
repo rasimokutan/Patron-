@@ -727,14 +727,32 @@ class PatronAgent(models.AbstractModel):
           "net kar", "donem sonuc", "donemsel sonuc", "muhasebe ozet",
           "gelir gider rapor", "gelir-gider rapor", "mali tablo", "mali ozet"},
          "get_accounting_summary"),
+        # KASA/BANKA NAKİT BAKİYESİ (anlık pozisyon) — cashflow'tan ÖNCE.
+        # Danışman stres-testi #715/#716: "kasada/kasamızda ne kadar nakit"
+        # cashflow'taki bare "kasa" keyword'üne takılıp AKIŞ tool'una düşüyordu
+        # → "0 TL / para kaybettiniz" saçma cevabı. Bakiye sinyalleri (konum:
+        # kasada/bankada; açık: kasa/banka/nakit bakiye; "elimizde ne kadar para")
+        # buraya pinlenir. DİKKAT: "nakit pozisyon"/"net nakit"/"likidite" BİLİNÇLİ
+        # olarak BURADA YOK — onlar dönemsel akış sinyali, cashflow'da kalır
+        # (offline smoke "Net nakit pozisyonumuz?" → cashflow beklentisini korumak için).
+        ({"kasada", "kasamizda", "kasadaki", "kasa bakiye", "kasa bakiyesi",
+          "banka bakiye", "banka bakiyesi", "bankada", "bankadaki",
+          "nakit bakiye", "nakit bakiyesi", "nakit mevcud", "mevcut nakit",
+          "elimizde ne kadar", "elimizde nakit", "elimizde para",
+          "ne kadar paramiz", "ne kadar nakitimiz", "nakitimiz ne kadar",
+          "paramiz ne kadar", "ne kadar para var", "ne kadar nakit var",
+          "kac para", "kac liramiz", "likit pozisyon"},
+         "get_cash_balance"),
         # Nakit akışı — generic "alacak/tahsil" (aged_receivables) ve "stok"
         # pin'lerinden ÖNCE; aksi halde "tahsilat ve ödemelerin özeti" → "tahsil"
         # yüzünden aged_receivables'a kaçar (v541 fix #3). Statik bakiye değil,
         # dönemsel akış (para giriş/çıkış, net nakit, future inflow/outflow).
         # v550: "gelir gider" buradan KALDIRILDI — accounting_summary pin'ine taşındı
         # (toplam P&L sorularını cashflow'a çekmemek için).
+        # v590: bare "kasa" KALDIRILDI — kasa BAKİYE sorularını get_cash_balance'e
+        # bırakmak için ("kasa akışı" zaten "akis" ile yakalanır).
         ({"nakit akis", "para akis", "para akisi", "net nakit", "nakit pozisyon",
-          "kasa", "cashflow", "para giris", "para cikis",
+          "cashflow", "para giris", "para cikis",
           "likidite", "nakit durum", "tahsilat ve odeme", "tahsilat ve odemeler",
           "odemelerin ozeti", "ne kadar gelecek", "gunde gelecek",
           "gunde odenecek", "odenecekler"}, "get_cashflow_summary"),
@@ -799,7 +817,7 @@ class PatronAgent(models.AbstractModel):
     # get_sales_by_product eklendi — intent custom_query/farklı domain'e
     # düşse bile registry'den şema çekilip ZORLA seçilir.
     _AUTHORITATIVE_PINS = {
-        "get_low_stock_alert", "get_cashflow_summary",
+        "get_low_stock_alert", "get_cashflow_summary", "get_cash_balance",
         "get_accounting_summary", "get_mrp_summary",
         "get_production_pipeline", "get_sales_by_product",
     }
@@ -965,6 +983,7 @@ class PatronAgent(models.AbstractModel):
         "get_aged_receivables":     ("accounting", "detail"),
         "get_invoices_by_partner":  ("accounting", "detail"),
         "get_cashflow_summary":     ("accounting", "trend"),
+        "get_cash_balance":         ("accounting", "total"),
         "get_mrp_summary":          ("mrp", "total"),
         "get_production_pipeline":  ("mrp", "detail"),
         "get_production_capacity":  ("mrp", "ranking"),
