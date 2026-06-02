@@ -129,6 +129,16 @@ self-reference koruması içerir.
 **kullanıcı sormadan değer üreten** asistan deseni. ERP tarafında
 şablon `ir.cron` ile çalıştığından kolay yeniden kullanılabilir.
 
+### 14.4.4 Uzman Stres-Testi ve Çok-Turlu Hata Taksonomisi
+Otomatik tek-turlu golden-set eval'ine ek olarak, tez danışmanının canlı
+çok-turlu testinden (§11.7c) türetilen **dört-sınıflı hata taksonomisi**
+(dönem-çözücü, tool-öncesi uydurma, anlamsal eşleşme, eko/mazeret). Her sınıf
+kanıt → kök neden → düzeltme → **saf-fonksiyon önce/sonra kanıt scripti** zinciriyle
+belgelenir. Katkı niteliği: çok-turlu bağlam hatalarının, nicel eval'in
+yapısal olarak kaçırdığı ayrı bir değerlendirme yüzeyi olduğunu ve uzman nitel
+değerlendirmesinin bu yüzeyi açığa çıkardığını gösterir — küçük-model ERP
+asistanları için tekrar kullanılabilir bir QA yöntemi.
+
 ---
 
 ## Özet Tablosu
@@ -141,3 +151,4 @@ self-reference koruması içerir.
 | TR Altın Küme (yan) | Kaynak/dataset | Ek B |
 | Meta-Tool Pattern (yan) | Yazılım deseni | §7 |
 | Proaktif Uyarı Mimarisi (yan) | UX deseni | §11.4 |
+| Uzman Stres-Testi + Hata Taksonomisi (yan) | Değerlendirme yöntemi | §11.7c |

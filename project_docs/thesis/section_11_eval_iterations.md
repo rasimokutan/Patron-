@@ -173,6 +173,53 @@ tur çözülür). Bu, tezde rapor edilen halü/routing bulgularının çoğunun 
 diyalog üzerinden** teşhis edilmesini mümkün kıldı; eval JSONL'lerine ek olarak
 oturum-içi kök-neden analizi sağladı.
 
+## 11.7c Danışman Stres-Testi ve Hata Taksonomisi
+
+### 11.7c.1 Yöntem ve Gerekçe
+
+Sayısal golden-set eval'i (§11.2–11.5) intent ve tool-seçim doğruluğunu ölçmekte
+güçlüdür; ancak her sorusu **tek-turlu** ve önceden etiketlidir. Sistemin
+gerçek kullanımı ise **çok-turlu**, üst üste binen, bağlam taşıyan diyaloglardan
+oluşur. Bu boşluğu kapatmak için tez danışmanı, sistemi serbest biçimde
+**canlı olarak** test etmiş; iki çok-turlu oturum (her biri 14 soru-cevap turu,
+`patron.conversation` #715 ve #716) üzerinden otomatik eval'in yakalayamadığı
+bir dizi hata açığa çıkmıştır. Bu, **uzman nitel değerlendirmesinin** otomatik
+nicel değerlendirmeyi tamamlayıcı rolünün somut bir örneğidir: çok-turlu bağlam
+hataları yalnızca açık-uçlu, ardışık etkileşimde ortaya çıkar.
+
+### 11.7c.2 Dört Hata Sınıfı (kanıt → kök neden → düzeltme)
+
+| # | Hata sınıfı | Gözlem (kanıt) | Kök neden | Düzeltme (sürüm) |
+|---|---|---|---|---|
+| P0 | **Tarih/dönem çözücü** | "geçen ayın bilançosu" → bugünü (tek gün, −4.593 TL) döndürdü; "geçen hafta vs önceki ay" → %963 saçma delta | `_resolve_period` `prev_*` etiketlerini tanımıyor, sessizce "bu ay"a düşüyor | prev_week/month/quarter/year + yesterday + uyarı log (v19.0.5.7.0) |
+| P1 | **Tool-öncesi uydurma** | "kasada nakit" → tool çalışmadan "750.000/450.000/300.000"; "mayıs bilançosu" → "[Son değeri girin]" şablonu | placeholder guard yalnızca 4+ basamağı yakalıyor, `[...]` şablonu kaçırıyor | `_content_looks_fabricated` (rakam + `[...]`), 3-yollu fallback (v19.0.5.8.0) |
+| P2 | **Anlamsal eşleşme** | "kasamızda ne kadar nakit var" (BAKİYE) → nakit AKIŞI tool'una düşüp "0 TL" dedi | cashflow pin'indeki bare "kasa" keyword'ü bakiye sorularını yutuyor | yeni `get_cash_balance` tool'u + pin ayrımı (v19.0.5.9.0) |
+| P3 | **Eko + tool-mazeret** | stok sorusuna compare_periods cevabı 3 kez aynen tekrar; "verilerinizi paylaşır mısınız" mazereti | yeni soru tool çağırmadan önceki cevabı tekrar ediyor; mazeret all-failed dalında yakalanmıyor | `_is_stale_echo` (difflib) + `_TOOL_EXCUSE_PHRASES` (v19.0.5.10.0) |
+
+Her düzeltme, Odoo'ya bağımlı olmayan **saf-fonksiyon önce/sonra kanıt scriptleri**
+ile doğrulanmıştır (`scripts/proof_resolve_period.py`, `proof_fabrication_guard.py`,
+`proof_echo_excuse_guard.py`, `smoke_pin_v550_offline.py`). Örneğin düzeltilmiş
+`prev_month` "geçen ay"ı artık 121 satış faturası (+5,33M TL) içeren gerçek
+Mayıs penceresine çözer; eski hata tek faturaya (−4.593 TL) indirgiyordu.
+
+### 11.7c.3 Tartışma
+
+Bu oturum üç metodolojik dersi pekiştirir:
+
+1. **Çok-turlu bağlam, ayrı bir hata yüzeyidir.** P3 (eko) ve P2 (anlamsal
+   karışıklık) tek-turlu golden-set'te hiç görünmez; yalnızca ardışık,
+   bağlam-taşıyan diyalogda doğar.
+2. **Türev/zaman semantiği kırılgandır.** P0, küçük modelin değil; *deterministik
+   altyapının* (dönem çözücü) bir kusuruydu — sayısal eval bunu maskelemişti
+   çünkü golden-set "geçen ay" gibi tamamlanmış-dönem sorularını az içeriyordu.
+3. **Savunma katmanları kalıba özeldir.** Her yeni halü kalıbı (placeholder
+   rakam → `[...]` şablon → tool-mazeret) ayrı bir tespit kuralı gerektirdi;
+   tek bir genel filtre yetmiyor (§9 ile tutarlı).
+
+Uzman stres-testi, bu nedenle yalnızca bir hata-bulma aracı değil, sistemin
+**olgunluk eğrisini** gösteren bir değerlendirme aşaması olarak tez katkıları
+arasında raporlanır (§14).
+
 ## 11.8 Sınırlılıklar
 
 - HTTP hatası (Odoo crash) eval sırasında 3-5 soruda sporadik gözlendi. Production

@@ -589,6 +589,43 @@ Rapor §10.3'ten + proje içi hedeflerden:
 
 ---
 
+## 🗓️ Seans 29 — 2026-06-01/02 — Danışman Stres-Testi Düzeltmeleri (P0–P3) + Tez Taksonomisi
+
+**Odak:** Tez danışmanının canlı çok-turlu testinde (`patron.conversation` #715/#716)
+açığa çıkan 4 hata sınıfını sırayla kapatmak; her birine saf-fonksiyon önce/sonra
+kanıtı + commit/push + tez belgesi.
+
+### Yapılanlar (her biri ayrı commit + push)
+- **P0 — Tarih/dönem çözücü** (v19.0.5.7.0 / `2294a30`): `base_tool._resolve_period`
+  prev_week/month/quarter/year + yesterday eklendi (eskiden "geçen ay" sessizce
+  "bu ay"a düşüp ayın 1'inde tek güne çöküyordu). 6 zaman-tool şemasına prev_* enum
+  + TR eşleme. Kanıt: `proof_resolve_period.py`. İş etkisi: "geçen ay" artık Mayıs
+  (121 fatura +5,33M) — eski tek fatura −4.593 TL değil.
+- **P1 — Tool-öncesi uydurma guard** (v19.0.5.8.0 / `e429656`): `_content_looks_fabricated`
+  = 4+ basamak VEYA `[...]` şablon; başarılı-tool-yok dalı 3 yola ayrıldı. Bracket
+  `[Son değeri girin]` artık yakalanıyor. Kanıt: `proof_fabrication_guard.py` (10/10).
+- **P2 — `get_cash_balance` tool'u** (v19.0.5.9.0 / `59f034b`): kasa BAKİYE ≠ cashflow
+  AKIŞ. Bank/cash journal posted likit hesap net bakiye = 4,96M TL. Pin ayrımı +
+  authoritative + intent kw. Kanıt: smoke 35/35. **Tool sayısı 39→40.**
+- **P3 — Echo + tool-mazeret guard** (v19.0.5.10.0 / `4488ecf`): `_is_stale_echo`
+  (difflib ≥%92, min_len 80, başarılı tool yoksa) + `_TOOL_EXCUSE_PHRASES` sınıf
+  sabiti (all-failed dalı mazerette de fallback, 4. halü kalıbı). Kanıt:
+  `proof_echo_excuse_guard.py` (9/9).
+- **Tez (§11.7c + §14.4.4)**: "Danışman Stres-Testi ve Hata Taksonomisi" — 4-sınıflı
+  tablo (kanıt→kök neden→düzeltme), uzman nitel değerlendirme metodolojisi.
+
+### Kabul Kriterleri
+- [x] 4 hata sınıfı (P0–P3) kapandı, her biri yeşil kanıt scripti
+- [x] smoke_pin 35/35 (regresyonsuz), tüm dosyalar py_compile OK
+- [x] Tez §11.7c + §14 güncellendi
+
+### Bir Sonraki Seans
+- **Odoo restart + modül upgrade** → biriken P0–P3'ü canlı doğrula (#715/#716 tekrar)
+- P4 (eksik yetenek): ödenmemiş satış/alacak intent'i, çalışan sayısı tool'u
+- 100-soru eval'i v19.0.5.10.0 ile tazele (özellikle "geçen ay" tipli dönem soruları)
+
+---
+
 ## 🗓️ Seans 28 — 2026-06-01 — v490→v560 Konsolidasyon (Halü Guard + Routing Pin + Debug Drawer)
 
 **Odak:** Baseline (Aksiyon D) sonrası gerçek-diyalog iterasyonlarının teslim sürümüne
