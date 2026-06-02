@@ -9,6 +9,7 @@
 # orchestrator'a yönlendirilecek. Şu an bağımsız çağrılabilir:
 #   env["patron.agent"].chat("Bu ayın satış özeti", conversation_id=False)
 
+import difflib
 import json
 import logging
 import re
@@ -143,6 +144,18 @@ class PatronAgent(models.AbstractModel):
             "content": question.strip(),
             "status": "success",
         })
+
+        # Echo guard snapshot: bu turdan ÖNCE yazılmış assistant metinleri.
+        # Model yeni soruya, önceki tool çıktısını TEKRAR ederek (tool çağırmadan)
+        # cevap verebiliyor — danışman #715 seq8/10/12: stok sorusuna
+        # compare_periods cevabını 3 kez aynen geri döndürdü. Loop sonrası
+        # final_text bunlardan birine çok benziyorsa ve bu turda başarılı tool
+        # yoksa, bayat eko sayıp deterministik yönlendirme döneriz.
+        prior_assistant_texts = [
+            " ".join((m.content or "").lower().split())
+            for m in conv.message_ids
+            if m.role == "assistant" and (m.content or "").strip()
+        ]
 
         # 2) Intent tespiti + tool listesini intent'e göre filtrele
         # Küçük modeller (≤7B) hint'i dinlemekte zayıf — tools listesini
@@ -298,29 +311,7 @@ class PatronAgent(models.AbstractModel):
                 # yoksa kullanıcıya somutlaştırma iste.
                 if not tool_calls_audit and content:
                     lc_excuse = content.lower()
-                    # Eylem+kişi varyantları: -mam / -mak / -masi + gerekir/lazım/şart
-                    excuse_phrases = (
-                        # Erişim/ulaşım mazeretleri
-                        "erisemedim", "erişemedim", "ulasamadim", "ulaşamadım",
-                        "erisemiyorum", "erişemiyorum",
-                        # "tool'u/tool'unu çağırmam gerek/lazım" varyantları
-                        "tool'unu cagirmam", "tool'unu çağırmam",
-                        "tool'a erisemedim", "tool'a erişemedim",
-                        "tool'u cagirmam", "tool'u çağırmam",
-                        # Infinitive varyantları (v530): "çağırmak gerekir/lazım/şart"
-                        "cagirmak gerek", "çağırmak gerek",
-                        "cagirmam gerek", "çağırmam gerek",
-                        "cagirmak lazim", "çağırmak lazım",
-                        "cagirmam lazim", "çağırmam lazım",
-                        "tekrar cagir", "tekrar çağır",
-                        "yeniden cagir", "yeniden çağır",
-                        "tool calistir", "tool çalıştır",
-                        "tool kullanmam", "tool kullanmam gerek",
-                        # "için tool" + edilgen mazeret
-                        "icin tool'u", "için tool'u",
-                        "icin tool", "için tool",
-                    )
-                    if any(p in lc_excuse for p in excuse_phrases):
+                    if any(p in lc_excuse for p in self._TOOL_EXCUSE_PHRASES):
                         # Önce prior tool data'dan deterministik özet dene
                         prior_summary = self._fallback_summary_from_tool(conv)
                         if prior_summary:
@@ -379,13 +370,17 @@ class PatronAgent(models.AbstractModel):
                             final_text = content
                     else:
                         # Basarili tool YOK. Iki alt-durum:
-                        #  (a) tool_calls_audit dolu ama hepsi error (v540)
+                        #  (a) tool_calls_audit dolu ama hepsi error (v540 + 4. kalip:
+                        #      tool status=error + LLM mazeret)
                         #  (b) tool_calls_audit BOS — model hic tool cagirmadan
                         #      cevap uretti (danisman stres-testi #715/#716:
-                        #      pre-tool fabrication). Her ikisinde de content'te
-                        #      uydurma sinyali (4+ basamak sayi VEYA '[...]'
-                        #      sablon) varsa deterministik fallback don.
-                        if self._content_looks_fabricated(content):
+                        #      pre-tool fabrication).
+                        # Tetik: uydurma sinyali (4+ basamak / '[...]' sablon) VEYA
+                        # tool-mazeret cumlesi (4. halu kalibi).
+                        is_excuse = any(
+                            p in content.lower() for p in self._TOOL_EXCUSE_PHRASES
+                        )
+                        if self._content_looks_fabricated(content) or is_excuse:
                             # Once prior tur'un gercek tool verisinden ozet dene
                             prior = self._fallback_summary_from_tool(conv)
                             if prior:
@@ -484,6 +479,19 @@ class PatronAgent(models.AbstractModel):
             # Max turn'e rağmen nihai yanıt gelmediyse son tool sonucundan deterministik özet üret
             final_text = final_text or self._fallback_summary_from_tool(conv) \
                 or _("Sonuç özetlenemedi (tur limiti aşıldı).")
+
+        # Echo guard: bu turda BAŞARILI tool yokken final_text önceki bir
+        # assistant cevabının neredeyse aynısıysa → bayat eko. Modeli yeni soruya
+        # eski veriyle cevap vermekten alıkoy (danışman #715 seq8/10/12).
+        had_success = any(a.get("status") == "success" for a in tool_calls_audit)
+        if final_text and not had_success and self._is_stale_echo(
+            final_text, prior_assistant_texts
+        ):
+            final_text = _(
+                "Bu soru için yeni bir veri çekemedim ve önceki yanıtı "
+                "tekrarlamak istemiyorum. Soruyu biraz daha somut sorar mısınız "
+                "(örn. hangi ürün, dönem veya hesap)?"
+            )
 
         total_latency = int((time.monotonic() - total_started) * 1000)
 
@@ -892,6 +900,29 @@ class PatronAgent(models.AbstractModel):
         r"\[[^\]\n]*[A-Za-zÇĞİÖŞÜçğıöşü][^\]\n]*\]"
     )
 
+    # Tool-mazeret cumleleri: model tool yerine "erisemedim / cagirmam gerek"
+    # gibi mazeretle metin uretiyor. Hem tool-yok dalinda hem all-failed dalinda
+    # (4. halu kalibi: tool status=error + LLM mazeret) kullanilir.
+    _TOOL_EXCUSE_PHRASES = (
+        "erisemedim", "erişemedim", "ulasamadim", "ulaşamadım",
+        "erisemiyorum", "erişemiyorum", "erisemedigim", "erişemediğim",
+        "tool'unu cagirmam", "tool'unu çağırmam",
+        "tool'a erisemedim", "tool'a erişemedim",
+        "tool'u cagirmam", "tool'u çağırmam",
+        "cagirmak gerek", "çağırmak gerek",
+        "cagirmam gerek", "çağırmam gerek",
+        "cagirmak lazim", "çağırmak lazım",
+        "cagirmam lazim", "çağırmam lazım",
+        "tekrar cagir", "tekrar çağır",
+        "yeniden cagir", "yeniden çağır",
+        "tool calistir", "tool çalıştır",
+        "tool kullanmam", "tool kullanmam gerek",
+        "icin tool'u", "için tool'u",
+        "icin tool", "için tool",
+        "veriye ulasamiyorum", "veriye ulaşamıyorum",
+        "veri saglanamadi", "veri sağlanamadı",
+    )
+
     @api.model
     def _content_has_placeholder_numbers(self, content):
         """LLM tool fail durumunda '123,456', '234,567', '987,654' gibi seri-dijit
@@ -901,6 +932,25 @@ class PatronAgent(models.AbstractModel):
         if not content:
             return False
         return bool(self._DIGIT_RUN_RE.search(content))
+
+    @api.model
+    def _is_stale_echo(self, final_text, prior_texts, threshold=0.92, min_len=80):
+        """final_text önceki bir assistant cevabının (neredeyse) aynısı mı?
+
+        Sadece UZUN (min_len) cevaplarda çalışır — kısa selamlaşma/onay
+        tekrarları zararsız. difflib oranı threshold'u aşarsa eko sayılır.
+        Çağıran taraf 'bu turda başarılı tool yok' koşulunu ayrıca uygular;
+        gerçek veriyle üretilmiş tekrar (kullanıcı aynı soruyu sorduysa) eko değildir.
+        """
+        ft = " ".join((final_text or "").lower().split())
+        if len(ft) < min_len or not prior_texts:
+            return False
+        for pc in prior_texts:
+            if len(pc) < min_len:
+                continue
+            if difflib.SequenceMatcher(None, ft, pc).ratio() >= threshold:
+                return True
+        return False
 
     @api.model
     def _content_looks_fabricated(self, content):
