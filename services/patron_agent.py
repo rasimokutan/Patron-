@@ -763,7 +763,19 @@ class PatronAgent(models.AbstractModel):
           "cashflow", "para giris", "para cikis",
           "likidite", "nakit durum", "tahsilat ve odeme", "tahsilat ve odemeler",
           "odemelerin ozeti", "ne kadar gelecek", "gunde gelecek",
-          "gunde odenecek", "odenecekler"}, "get_cashflow_summary"),
+          "gunde odenecek", "odenecekler",
+          # v600: "gelen-giden para" (tire→boşluk sonrası), giren-çıkan vb.
+          "gelen giden", "giden gelen", "gelen ve giden", "giren cikan",
+          "giren ve cikan", "giren cikan para", "para giris cikis",
+          "giris cikis", "ne girdi ne cikti"}, "get_cashflow_summary"),
+        # v600: "tahsilat ... ödeme" BİRLİKTE → nakit AKIŞ (giriş+çıkış).
+        # AND-mode; aged_receivables {"alacak","tahsil"} pin'inden ÖNCE olmalı —
+        # aksi halde "ne kadar tahsilat yaptık ve ödeme yaptık" sorusu "tahsil"
+        # substring'i yüzünden aged_receivables'a kaçar (canlı #09 bulgusu).
+        # Bare "tahsilat" (ödeme yok) yine aged_receivables'a düşer.
+        ({"tahsilat", "odeme"}, "get_cashflow_summary", "all"),
+        ({"tahsilat", "odenen"}, "get_cashflow_summary", "all"),
+        ({"giren", "cikan"}, "get_cashflow_summary", "all"),
         # ÜRETİM PIPELINE — mrp_summary'den ÖNCE (daha spesifik).
         # "üretimde hangi/olan" gibi "şu an akan iş" sinyalleri pipeline'a ait;
         # "üretim durumu/özet/üretilen ürün" agregat → mrp_summary (v550 fix #2).
@@ -854,6 +866,10 @@ class PatronAgent(models.AbstractModel):
             q.replace("ş", "s").replace("ı", "i").replace("ç", "c")
              .replace("ğ", "g").replace("ü", "u").replace("ö", "o")
         )
+        # v600: tire → boşluk. "gelen-giden para" → "gelen giden para" olur,
+        # böylece "gelen giden" bigram'ı eşleşir. Mevcut tireli keyword'ler
+        # ("kar-zarar", "gelir-gider rapor") zaten boşluklu kardeşlerine sahip.
+        q_norm = q_norm.replace("-", " ")
         # v550: rakamları boşlukla değiştir + sıkıştır — "satan 10 urunu" →
         # "satan urunu" olur, böylece "satan urun" bigram substring'i eşleşir.
         q_clean = self._DIGIT_STRIP_RE.sub(" ", q_norm)

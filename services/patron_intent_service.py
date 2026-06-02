@@ -94,6 +94,13 @@ class PatronIntentService(models.AbstractModel):
             "gelir tablosu", "nakit", "nakit akışı", "nakit akisi",
             "para akışı", "para akisi", "para akış", "para giriş", "para giris",
             "para çıkış", "para cikis", "likidite", "nakit pozisyon", "net nakit",
+            # v600: nakit AKIŞ phrasing'leri — bunlar olmadan "gelen-giden para
+            # özeti" / "tahsilat ve ödeme" hiçbir ERP kw'üne uymayıp chitchat'e
+            # düşüyordu → controller pre-chitchat agent'ı (ve cashflow pin'i)
+            # by-pass ediyordu (canlı #09 bulgusu). Agent'a ulaşınca pin yönlendirir.
+            "gelen giden", "gelen-giden", "gelen ve giden", "giden gelen",
+            "giren cikan", "giren çıkan", "giren ve cikan", "giriş çıkış", "giris cikis",
+            "tahsilat", "tahsil", "tahsilatlar",
             "ödenecek", "odenecek", "ödenecekler", "odenecekler",
             "vade", "vadesi", "vadesi geçmiş", "vadesi gecmis", "geciken",
             "gider", "giderler", "giderlerimiz",
