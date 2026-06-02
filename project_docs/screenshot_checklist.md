@@ -1,94 +1,130 @@
-# PATRON! — Tez §11 Ekran Görüntüsü Çekim Listesi
+# Tez — Ekran Görüntüsü Çekim Listesi (PATRON! + RAG Yardım Asistanı)
 
-Tez metnine eklenecek ekran görüntülerinin **eksiksiz** ve **tutarlı**
-alınması için adım adım rehber. Her görüntü çekildikten sonra ilgili
-satırın `[ ]`'ı `[x]` yapılır ve dosya yolu eklenir.
+Tez metnine (KSBÜ formatında **Bölüm III: Bulgular**) eklenecek ekran
+görüntülerinin **eksiksiz** ve **tutarlı** alınması için adım adım rehber.
+Her görüntü çekildikten sonra ilgili satırın `[ ]`'ı `[x]` yapılır.
 
-> **Çekim ortamı:** Chrome 130+, 1920×1080 ekran, %100 zoom,
-> Patron grubuna atanmış kullanıcı, demo + Senaryo 1-5 verileri yüklü.
+> **Güncelleme (2026-06-02):** Liste iki modülü kapsayacak ve güncel sürümleri
+> yansıtacak şekilde yenilendi.
+> - **PATRON!** `v19.0.5.10.0` — 42 araç (40 ERP veri + 2 export meta-tool),
+>   13 birim test, 3 mod (Hızlı/Otomatik/Agent), routing pin motoru, Debug drawer.
+> - **Odoo Yardım Asistanı (RAG)** `v19.0.1.2.0` — git-clone indeksleyici,
+>   nomic-embed-text 768-dim, kosinüs top-3.
 
----
-
-## Ön Hazırlık
-
-- [ ] Demo veri + 30 günlük satış/satın alma kayıtları yüklendi
-- [ ] Ollama çalışıyor (`ollama list` qwen2.5:7b var)
-- [ ] PATRON! 19.0.3.3.0 yüklü, testler yeşil
-- [ ] Tarayıcı DevTools kapalı, gizli sekme açık (toolbar gürültüsüz)
-- [ ] Ekran kaydı klasörü: `project_docs/scenarios/screenshots/`
-
----
-
-## §11.1 — Genel Arayüz
-
-| # | Görüntü | Adımlar | Dosya |
-|---|---------|---------|-------|
-| 1 | Boş chat (greet + öneri çipleri) | Ana sayfada PATRON! menüsüne tıkla | `01_genel_bos_arayuz.png` |
-| 2 | Header detay (online + 3 mod) | 1'den crop | `02_header_modlar.png` |
-| 3 | Mod değiştirme bildirimi | "Agent" moduna geç → toast | `03_mod_bildirim.png` |
+> **Çekim ortamı:** Chrome/Edge 130+, 1920×1080, %100 zoom, Patron grubuna
+> atanmış kullanıcı, tekstil KOBİ verisi yüklü, Ollama çalışıyor (qwen2.5:7b +
+> nomic-embed-text). Çekim klasörü: `project_docs/scenarios/screenshots/`.
+> İşaretler: `[oto]` = Playwright/script ile otomatik alınabilir,
+> `[manuel]` = elle/özel işlem gerekir.
 
 ---
 
-## §11.2 — Senaryo Çekimleri
+# A) PATRON! — Yönetici Karar Destek Modülü
 
-| # | Senaryo | Adım | Dosya |
-|---|---------|------|-------|
-| 4 | S1 — Aylık satış özeti | "Bu ayki satışlarımız?" sor | `senaryo_1_satis_ozeti.png` |
-| 5 | S2 — Top 5 ürün | "En çok satan 5 ürünü grafikle göster" | `senaryo_2_top_urunler.png` |
-| 6 | S3a — Excel butonu | S1'den sonra "Bunu Excel'e aktar" | `senaryo_3_excel_export.png` |
-| 7 | S3b — Açılmış Excel | İndirilen dosyayı LibreOffice'te aç | `senaryo_3_excel_dosya.png` |
-| 8 | S4 — Alert banner | Bir ürünün stoğunu eşik altına çek, `evaluate_all()` koş, sayfayı yenile | `senaryo_4_banner.png` |
-| 9 | S4 — Alert event listesi | Ayarlar > Uyarı Olayları | `senaryo_4_event_list.png` |
-| 10 | S5 — Nakit akışı | "Önümüzdeki 30 gün nakit?" sor | `senaryo_5_nakit_akisi.png` |
+## A.1 — Genel Arayüz
+
+| # | Görüntü | Adımlar | Dosya | Tip |
+|---|---------|---------|-------|-----|
+| 1 | Boş sohbet (karşılama + örnek soru çipleri) | PATRON! > Sohbet | `01_patron_bos_arayuz.png` | [oto] |
+| 2 | Header detay (qwen2.5:7b çevrimiçi + 3 mod) | 1'den crop | `02_patron_header_modlar.png` | [oto] |
+| 3 | Debug butonu + Debug drawer (tool_calls / tool_result) | Bir soru sor → sağ üst 🐛 Debug | `03_patron_debug_drawer.png` | [oto] |
+
+## A.2 — Senaryo Çekimleri (canlı yanıt)
+
+| # | Senaryo | Soru | Dosya | Tip |
+|---|---------|------|-------|-----|
+| 4 | Aylık satış özeti | "Bu ayki satışlarımız ne kadar?" | `04_patron_satis_ozeti.png` | [oto] |
+| 5 | Sıralama + grafik + tablo | "Bu yıl en çok satış yapan 5 müşteri kim?" | `05_patron_top_musteri.png` | [oto] |
+| 6 | Excel export butonu | Bir özetin ardından "Bunu Excel'e aktar" | `06_patron_excel_buton.png` | [oto] |
+| 7 | İndirilen Excel dosyası | İndirileni LibreOffice/Excel'de aç | `07_patron_excel_dosya.png` | [manuel] |
+| 8 | Kasa / nakit bakiyesi (get_cash_balance) | "Kasamızda ne kadar nakit var?" | `08_patron_kasa_bakiye.png` | [oto] |
+| 9 | Nakit akışı (gelen/giden/net) | "Bu yılın gelen-giden para özeti nedir?" (get_cashflow_summary) | `09_patron_nakit_akisi.png` | [oto] ✅ routing fix sonrası (v600) doğru tool'a gidiyor |
+| 9b | Tahsilat / alacak yaşlandırma (bonus) | "Bu yıl ne kadar tahsilat yaptık?" (get_aged_receivables) | `09_patron_alacak_yaslandirma.png` | [oto] · bare "tahsilat" doğru şekilde alacağa gidiyor |
+| 10 | Çok-turlu / referans takip | "Geçen ay Ankara Bayi'ye ne sattık?" → "Detayını göster" | `10_patron_takip_sorusu.png` | [oto] |
+| 11 | Proaktif uyarı banner | Stoğu eşik altına çek → `evaluate_all()` → yenile | `11_patron_alert_banner.png` | [oto/script] |
+
+## A.3 — Hata ve Uç Durumlar
+
+| # | Görüntü | Adımlar | Dosya | Tip |
+|---|---------|---------|-------|-----|
+| 12 | Ollama offline + "Tekrar Dene" | Ollama'yı durdur, sayfayı yenile | `12_patron_ollama_offline.png` | [oto/script] |
+| 13 | Çok uzun soru uyarısı | 2000+ karakter yapıştır | `13_patron_uzun_soru.png` | [oto] |
+
+## A.4 — Yönetim Ekranları
+
+| # | Görüntü | Adımlar | Dosya | Tip |
+|---|---------|---------|-------|-----|
+| 14 | Konuşmalar listesi | PATRON! > Konuşmalar | `14_patron_konusmalar.png` | [oto] |
+| 15 | Uyarı Kuralları listesi | PATRON! > Uyarı Kuralları | `15_patron_uyari_kurallari.png` | [oto] |
+| 16 | Uyarı Kuralı formu (rule_type/threshold/last_run) | Bir kuralı aç | `16_patron_uyari_form.png` | [oto] |
+| 17 | Uyarı Olayları (acknowledged) | PATRON! > Uyarı Olayları | `17_patron_uyari_olaylari.png` | [oto] |
+| 18 | Sorgu Geçmişi / audit log | PATRON! > Sorgu Geçmişi (Eski) | `18_patron_sorgu_logu.png` | [oto] |
+
+## A.5 — Kod / Mimari (opsiyonel ama önerilir)
+
+| # | Görüntü | İçerik | Dosya | Tip |
+|---|---------|--------|-------|-----|
+| 19 | Araç kayıt defteri (kod) | `tools/tool_registry.py` (42 araç) | `19_patron_tool_registry.png` | [manuel] |
+| 20 | Test çıktısı (terminal) | `--test-tags=patron` "0 failed of 13" | `20_patron_test_sonucu.png` | [oto/terminal] |
+| 21 | Mimari diyagram | README / tez mimari görseli | `21_patron_mimari.png` | [manuel] |
 
 ---
 
-## §11.3 — Hata ve Uç Durumlar
+# B) Odoo Yardım Asistanı — RAG Modülü
 
-| # | Görüntü | Adımlar | Dosya |
-|---|---------|---------|-------|
-| 11 | Ollama offline + Tekrar Dene | Ollama servisini durdur, sayfayı yenile | `11_ollama_offline.png` |
-| 12 | Ollama bağlantısı kuruldu (toast) | Ollama'yı başlat → Tekrar Dene'ye tıkla | `12_ollama_retry_basari.png` |
-| 13 | Çok uzun soru uyarısı | 2000+ karakter yapıştır | `13_uzun_soru_uyari.png` |
-| 14 | Cevap "error" durumu (yapay) | Geçici olarak ORM kuralı bozulmuş hata baloncuğu | `14_hata_baloncuk.png` |
+## B.1 — Sohbet Arayüzü
 
----
+| # | Görüntü | Adımlar | Dosya | Tip |
+|---|---------|---------|-------|-----|
+| 22 | Boş sohbet (örnek sorular) | Yardım Asistanı > Sohbet | `22_rag_bos_arayuz.png` | [oto] |
+| 23 | Soru-cevap (kaynaklı, adım adım) | "Satış teklifini nasıl onaylarım?" | `23_rag_soru_cevap.png` | [oto] |
+| 24 | İkinci senaryo (operasyonel soru) | "Stok transferinde Doğrula butonu neden yok?" | `24_rag_senaryo2.png` | [oto] |
 
-## §11.4 — Yönetim Ekranları
+## B.2 — Yönetim / İndeks Ekranları
 
-| # | Görüntü | Adımlar | Dosya |
-|---|---------|---------|-------|
-| 15 | Uyarı Kuralları list | Ayarlar > Patron > Uyarı Kuralları | `15_uyari_kurallari.png` |
-| 16 | Uyarı Kuralı form | Bir kuralı aç (rule_type, threshold, last_run) | `16_uyari_kural_form.png` |
-| 17 | Sorgu Logu | Ayarlar > Patron > Sorgu Logu (son 20) | `17_sorgu_logu.png` |
-| 18 | Konfigürasyon | Ayarlar > Genel > Patron bölümü | `18_config.png` |
-
----
-
-## §11.5 — Kod / Mimari Görüntüleri (opsiyonel)
-
-| # | Görüntü | İçerik | Dosya |
-|---|---------|--------|-------|
-| 19 | Tool registry (kod) | `tools/tool_registry.py` 17 tool listesi | `19_tool_registry.png` |
-| 20 | Test sonucu terminal | `--test-tags=patron` "0 failed of 13" | `20_test_sonucu.png` |
-| 21 | Mimari diyagram (README) | README'deki ASCII diyagramın render hali | `21_mimari.png` |
+| # | Görüntü | Adımlar | Dosya | Tip |
+|---|---------|---------|-------|-----|
+| 25 | Geçmiş sohbetler listesi | Yardım Asistanı > Geçmiş Sohbetler | `25_rag_gecmis_sohbetler.png` | [oto] |
+| 26 | RAG indeksleme sihirbazı (branch/max_files) | İndeksleme sihirbazını aç | `26_rag_indeks_sihirbaz.png` | [oto] ✅ (bug düzeltildi: DB bayat view → `-u` ile eşitlendi) |
+| 27 | İndekslenmiş chunk listesi (768-dim) | RAG Chunks listesi | `27_rag_chunk_listesi.png` | [oto] |
+| 28 | Ayarlar (Ollama URL / embed modeli / repo) | Ayarlar > Yardım Asistanı | `28_rag_ayarlar.png` | [oto] |
 
 ---
 
 ## Çekim Standartları
 
-- **Çözünürlük:** 1920×1080 görüntüde, tarayıcı pencere 1440 px genişlikte
-- **Format:** PNG (kayıpsız), max 800 KB; gerekirse `pngquant` ile sıkıştır
-- **Maskeleme:** Müşteri / tedarikçi adları (`Demo Müşteri 1` gibi olmalı; gerçek isim varsa blur)
-- **Vurgu:** İlgili UI öğesi ince kırmızı çerçeveyle (Snipping Tool / Greenshot) işaretlenebilir
-- **Mouse imleci:** Tıklama anı için kırmızı daire (opsiyonel, yalnızca akış ekranlarında)
-- **Tarayıcı:** Adres çubuğu görünür ama URL `localhost:8069/web` standardında
+- **Çözünürlük:** 1920×1080; tarayıcı pencere ~1500 px genişlikte, device scale 2.
+- **Format:** PNG (kayıpsız). Gerekirse `pngquant`/Pillow ile sıkıştır.
+- **Maskeleme:** Tekstil KOBİ demo verisi kullanılır; gerçek/özel isim varsa blur.
+- **KVKK (KSBÜ kuralı):** Teslim nüshasında öğrenci no / mail / imza GÖRÜNMEMELİ —
+  ekran görüntülerinde de kullanıcı mail/isim köşesini maskele veya kırp.
+- **Vurgu:** İlgili UI öğesi ince kırmızı çerçeveyle işaretlenebilir.
+- **Tutarlılık:** Tüm görüntüler aynı zoom, aynı tema (light), aynı pencere boyutu.
 
 ---
 
-## Kontrol Listesi (özet)
+## Durum (2026-06-02 otomatik çekim)
 
-- [ ] 21 görüntü tamamlandı
-- [ ] Hepsi `screenshots/` altında, isim standardına uygun
-- [ ] Her senaryo MD dosyasındaki `[EKRAN GÖRÜNTÜSÜ: ...]` satırları gerçek `![]()` linkleriyle değiştirildi
-- [ ] Tez §11 metnine her görüntü 1-2 paragraf açıklama ile yerleştirildi
+**Çekildi (23/28)** — `screenshots/` altında, Playwright + canlı veri ile:
+`01,02,03,04,05,06,08,09,10,11,13,14,15,16,17,18` (PATRON) +
+`22,23,24,25,26,27,28` (RAG). #05 ve #23 poster çekimlerinden alındı.
+#26 wizard bug'ı düzeltildikten sonra çekildi.
+
+**Kalan (kullanıcı/manuel veya geliştirme fazı):**
+- [ ] **#07** İndirilen Excel dosyasını aç (LibreOffice/Excel) → ekran görüntüsü (manuel)
+- [ ] **#12** Ollama offline + "Tekrar Dene" — Ollama'yı durdur, sayfayı yenile (manuel)
+- [ ] **#19** Kod görüntüsü `tools/tool_registry.py` (editör kesiti, manuel)
+- [ ] **#20** Test çıktısı — terminalde çalıştır + ekran görüntüsü:
+      `python odoo-bin -c odoo.conf -d <test_db> -u patron --test-enable --test-tags=/patron --stop-after-init`
+      (gerçek tez DB'sinde migration riski; ayrı test DB önerilir)
+- [ ] **#21** Mimari diyagram (tez görseli)
+- [ ] **#26** RAG indeks sihirbazı — wizard açılışta HATA veriyor (bug); geliştirme fazında düzeltilecek
+
+**Sonraki adımlar:**
+- [ ] KVKK maskeleme (görsellerde mail/isim köşesi)
+- [ ] Tez Bulgular bölümüne her görüntü 1-2 paragraf açıklama ile yerleştir
+- [ ] Senaryo MD dosyalarındaki `[EKRAN GÖRÜNTÜSÜ: ...]` yer tutucuları gerçek `![]()` ile değiştir
+
+**Geliştirme fazına taşınan bulgular:** (a) `odoo.rag.index.wizard` açılış hatası;
+(b) saf "nakit akışı" (gelen/giden/net) sorusu agent'ta `get_cashflow_summary`
+yerine `get_aged_receivables`'a yönleniyor (routing).

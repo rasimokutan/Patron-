@@ -1,0 +1,31 @@
+# -*- coding: utf-8 -*-
+import io, sys, time, os
+sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
+from playwright.sync_api import sync_playwright
+BASE="http://localhost:8069"; USER="rasim@tez.com"; PWD="Rasim190724."
+OUT=r"C:\Users\Rasim Okutan\OneDrive\Desktop\odoo-19.0\custom_addons\patron\project_docs\scenarios\screenshots"
+HIDE=".o_patron_alert_banner{display:none !important;}"
+def log(*a): print(*a, flush=True)
+with sync_playwright() as p:
+    b=p.chromium.launch(headless=True)
+    page=b.new_page(viewport={"width":1500,"height":1150}, device_scale_factor=2)
+    page.goto(BASE+"/web/login", wait_until="domcontentloaded", timeout=60000); time.sleep(1)
+    page.fill("input[name='login']", USER); page.fill("input[name='password']", PWD)
+    page.click("button[type='submit']")
+    try: page.wait_for_selector(".o_main_navbar", timeout=60000)
+    except Exception: pass
+    time.sleep(3)
+    page.goto(BASE+"/odoo/action-patron.action_patron_chat", wait_until="domcontentloaded", timeout=60000); time.sleep(5)
+    page.wait_for_selector(".o_patron_input", timeout=40000); page.add_style_tag(content=HIDE)
+    longq=("Bu cok uzun bir test sorusudur. " * 80)[:2100]
+    log("len", len(longq))
+    page.fill(".o_patron_input", longq); time.sleep(0.4)
+    page.click(".o_patron_send"); time.sleep(2)
+    # uyari toast'ini bekle
+    try: page.wait_for_selector(".o_notification", timeout=8000)
+    except Exception as e: log("notif wait", e)
+    time.sleep(1)
+    page.screenshot(path=os.path.join(OUT,"13_patron_uzun_soru.png"))
+    log("saved 13")
+    b.close()
+log("DONE13")
