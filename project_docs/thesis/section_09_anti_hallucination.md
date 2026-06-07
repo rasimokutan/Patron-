@@ -10,7 +10,7 @@ katmana** dağıtarak çözme yaklaşımını anlatır.
 
 Tek katmanlı çözümler (örn. yalnızca prompt instruction "halüsinasyon
 yapma" ya da yalnızca temperature=0) literatürde **yetersiz** olarak
-işaretlenmiştir (§3.3). PATRON! her biri **farklı sınıf hatayı**
+işaretlenmiştir (§3.6). PATRON! her biri **farklı sınıf hatayı**
 yakalayan üç katman önerir:
 
 | Katman | Adı | Yakaladığı Hata Sınıfı | Müdahale Noktası |
@@ -58,7 +58,7 @@ def reconcile(llm_intent, kw_intent, question):
 
 ### 9.2.3 Etkisi
 - Yakalama oranı: tipik kütüphanede LLM domain doğruluğu %85-90;
-  L1 ile %93-95'e çıkması beklenir (§12.2 ablation)
+  L1 ile %93-95'e çıkması beklenir (§12.3 ablation)
 - **Yan etki riski**: keyword "yanlış pozitifi" varsa LLM doğru
   cevabı bozabilir; bu yüzden eşik (`kw_score >= 2`) korunur
 - Logging her override durumunu kaydeder → sonradan etiketlemede
@@ -188,11 +188,11 @@ geçmesi için **üç katmanın birden başarısız olması** gerekir:
 | Tool exception → şema bozulması | — | ✅ reject | — |
 | LLM uydurma sayı (tool sonucu doğru) | — | — | ✅ filter |
 | LLM uydurma sayı (tool de boş) | — | — | ✅ safe summary |
-| LLM kavramsal halüsinasyon (sayısız) | ❌ | ❌ | ❌ → §13.1 sınır |
+| LLM kavramsal halüsinasyon (sayısız) | ❌ | ❌ | ❌ → §14.1 sınır |
 
 Son satır kritik: **kavramsal halüsinasyon** (sayı içermeyen yanlış
 ifadeler — "Acme Corp en büyük müşterimizdir" gibi) PATRON!'un
-mevcut savunma kümesi tarafından yakalanmaz. Bu sınır §13.1.6'da
+mevcut savunma kümesi tarafından yakalanmaz. Bu sınır §14.1.6'da
 belirtilmiştir.
 
 ## 9.6 Ablation Çalışması Tasarımı
@@ -240,10 +240,10 @@ süre: 1-2 saat (yarı-otomatik).
 
 - **Kavramsal halüsinasyon**: sayı içermeyen yanlış ifadeler L3 ile
   yakalanmaz. Çözüm önerisi: ek bir "iddia → kaynak doğrulama"
-  katmanı (§13.2.3'teki RAG ile birleşik).
+  katmanı (§14.2.3'teki RAG ile birleşik).
 - **Argüman halüsinasyonu**: LLM tool çağrı argümanlarında uydurma
   ürün/müşteri adı kullanırsa tool boş döner; kullanıcı "veri yok"
-  cevabı alır (yanlış değil ama eksik). §13.1.6 ek "argüman
+  cevabı alır (yanlış değil ama eksik). §14.1.6 ek "argüman
   doğrulayıcı" mikro-tur önerir.
 - **Çapraz dil halüsinasyon**: LLM nadiren İngilizce kelimeler
   karıştırabilir; mevcut katmanlar dil tutarlılığını kontrol etmez.
@@ -251,7 +251,7 @@ süre: 1-2 saat (yarı-otomatik).
 ## 9.10 Bölüm Çıkışı
 
 3-katman savunma PATRON!'un **akademik anlamda en özgün
-katkılarından biridir** (§14.3). Yenilik tek bir katmanda değil,
+katkılarından biridir** (§15.3). Yenilik tek bir katmanda değil,
 katmanların **bağımsızlığında** ve **farklı sınıf hata**
 yakalamalarındadır:
 

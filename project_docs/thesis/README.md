@@ -16,17 +16,21 @@ biçim uyarlaması gerekir.
 | `section_08_orchestrator.md` | §8 ReAct + Hibrit Orchestrator (3 mod) | Hazır |
 | `section_09_anti_hallucination.md` | §9 Anti-Halüsinasyon (L1/L2/L3) | Hazır |
 | `section_10_implementation.md` | §10 Uygulama Detayları (Odoo 19 + OWL 2 + Ollama) | Hazır |
-| `section_13_limitations.md` | §13 Sınırlamalar ve Gelecek Çalışmalar | Hazır |
-| `section_14_contributions.md` | §14 Akademik Katkılar | Hazır |
-| `section_15_conclusion.md` | §15 Sonuç | Hazır |
+| `section_11_use_cases.md` | §11 Kullanım Senaryoları (28 ekran görüntüsü) | Hazır |
+| `section_12_evaluation.md` | §12 Sistem Değerlendirmesi (eval & iteratif iyileştirmeler) | Hazır |
+| `section_13_text_to_sql.md` | §13 Hibrit Mimari (önceden tanımlı araçlar + Text-to-SQL) | Hazır |
+| `section_14_limitations.md` | §14 Sınırlamalar ve Gelecek Çalışmalar | Hazır |
+| `section_15_contributions.md` | §15 Akademik Katkılar | Hazır |
+| `section_16_conclusion.md` | §16 Sonuç | Hazır |
+| `kaynakca.md` | Kaynakça (31 kaynak — akademik + yazılım/ürün) | Hazır |
 | `architecture.md` | §4 + §10 Mermaid diyagramları (6 adet) | Hazır |
 | `appendix_a_tools.md` | Ek A — Tool Kataloğu (17 tool) | Hazır |
 | `appendix_b_golden_set.md` | Ek B — Türkçe ERP Soru Altın Kümesi (örnekler) | Hazır |
 
 ## Eksik (kullanıcı tarafı işler)
-- §11 Kullanım Senaryoları → 21 ekran görüntüsü çekimi sonrası
-- §12 Sistem Değerlendirmesi → eval koşumu (3 mod × 100) + etiketleme sonrası
-- Kaynakça → §3 atıflarından derlenecek (formatlama)
+- §11/§12 ekran görüntülerinde KVKK maskelemesi (mail/isim köşesi)
+- §12 tam eval koşumu (3 mod × 100) + manuel etiketleme ile sayısal tabloların kesinleştirilmesi
+- Kaynakça (`kaynakca.md`) → üniversite atıf stiline (APA 7 / IEEE) son biçimleme
 
 ## Mermaid Render
 GitHub doğal render eder. PDF için:

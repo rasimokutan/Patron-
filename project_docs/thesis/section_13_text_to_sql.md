@@ -1,8 +1,8 @@
-# §12 — Hibrit Mimari: Önceden Tanımlı Tool'lar + Emergent Text-to-SQL
+# §13 — Hibrit Mimari: Önceden Tanımlı Tool'lar + Emergent Text-to-SQL
 
-## 12.1 Motivasyon
+## 13.1 Motivasyon
 
-PATRON!'un 38 sabit araç yaklaşımı eval setinde %87 iyi yanıt oranı sağladı (§11.5).
+PATRON!'un 38 sabit araç yaklaşımı eval setinde %87 iyi yanıt oranı sağladı (§12.5).
 Ancak iki temel sınır gözlendi:
 
 1. **Yeni soru tipleri tool yazmayı zorunlu kılıyor**. "Elimizdeki hammaddeyle kaç
@@ -16,7 +16,7 @@ Ancak iki temel sınır gözlendi:
 Bu §, **`query_database`** adlı 39'uncu aracın eklenmesini ve hibrit "predefined tool
 + emergent SQL" mimarisini açıklar.
 
-## 12.2 Mimari
+## 13.2 Mimari
 
 ```
 [Soru]
@@ -46,7 +46,7 @@ sayesinde **her domain'in tool kümesinde otomatik bulunur**. Aksiyon D'nin
 intent-bazlı tool filtreleme mantığı bozulmaz; query_database evrensel bir kurtarıcı
 olarak servis edilir.
 
-## 12.3 Güvenlik Modeli — 5 Katmanlı Savunma
+## 13.3 Güvenlik Modeli — 5 Katmanlı Savunma
 
 | Katman | Mekanizma |
 |---|---|
@@ -64,7 +64,7 @@ ro.cursor().execute("INSERT INTO res_partner (name) VALUES ('hack')")
 # → permission denied for table res_partner
 ```
 
-## 12.4 LLM Prompt Stratejisi
+## 13.4 LLM Prompt Stratejisi
 
 `_generate_sql()` Ollama'ya üç katmanlı prompt gönderir:
 
@@ -79,7 +79,7 @@ ro.cursor().execute("INSERT INTO res_partner (name) VALUES ('hack')")
 Sıcaklık (`temperature`) 0.1'e düşürüldü; SQL üretimi yaratıcılık değil tutarlılık
 gerektirir.
 
-## 12.5 Hata Yönetimi ve Şeffaflık
+## 13.5 Hata Yönetimi ve Şeffaflık
 
 `query_database` her cevabında üretilen SQL'i `data.sql` alanı ile birlikte döndürür.
 Bu sayede:
@@ -93,7 +93,7 @@ Tool çıktısında üç hata kategorisi vardır:
 2. **DB hatası**: timeout, syntax, FK hatası → SQL ile birlikte rapor edilir
 3. **Boş sonuç**: 0 satır → "Sorgu sonuç döndürmedi" mesajı (halüsinasyon yapmaz)
 
-## 12.6 Ölçülen Davranış
+## 13.6 Ölçülen Davranış
 
 Üç ad-hoc test sorusu doğrudan tool dispatch ile çalıştırıldı:
 
@@ -103,7 +103,7 @@ Tool çıktısında üç hata kategorisi vardır:
 | "Şubat ve Mart Basic T-Shirt adedini ay ay" | LLM `'2026-02-29'` (artık yıl değil) yazdı; PostgreSQL hata döndü; tool hatayı şeffaf rapor etti, uydurma yapmadı |
 | "En çok satan 3 ürünün son 60 gündeki ciro değişimi" | Window function (`LAG OVER`) ile başarılı. 3 satır, gerçek değerler: Basic T-Shirt 1.558.386 TL, Polo Yaka 450.588 TL, Oversize 78.000 TL |
 
-## 12.7 Tartışma — Hangi Sorularda Hangi Yaklaşım?
+## 13.7 Tartışma — Hangi Sorularda Hangi Yaklaşım?
 
 Tezde önerdiğimiz hibrit kararın tabuları:
 
@@ -114,7 +114,7 @@ Tezde önerdiğimiz hibrit kararın tabuları:
 | Türetilmiş hesap ("kaç X üretebiliriz") | İlk önce sabit tool, yoksa SQL | Hesap mantığı sık tekrar ediliyorsa tool, nadir ise SQL |
 | Ham veri export ("Excel'e aktar") | `export_to_excel/pdf` | SQL gerekmez, render iş mantığı |
 
-## 12.8 Ölçüm — Ad-Hoc Eval Seti (golden_adhoc.csv)
+## 13.8 Ölçüm — Ad-Hoc Eval Seti (golden_adhoc.csv)
 
 Standart `golden_set.csv` (100 soru) sabit tool'lar için tasarlandığı için
 query_database etkisini ölçmüyordu (eval'de 0 kez tetiklendi). Bu sınırı aşmak
@@ -200,7 +200,7 @@ asıl kazanç:
 2. **Halüsinasyon sıfır** — yanlış SQL bile uydurma cevap üretmiyor
 3. **Şeffaflık** — her qdb tool çağrısının SQL ve hatası audit edilebilir
 
-## 12.9 Sınırlılıklar
+## 13.9 Sınırlılıklar
 
 1. **LLM SQL kalitesi modele bağlı**. qwen2.5:7b bazen yanlış tablo seçer
    (örn. "bayi" sorusunda purchase_order tercih etti — tedarikçi tablosu).
@@ -213,7 +213,7 @@ asıl kazanç:
 4. **Çok-şirketli ortam için hazır değil**. `company_id` filtresi otomatik enjekte
    edilmiyor; tek-şirketli demoya uygun.
 
-## 12.9 Tezde Mimari Pozisyon
+## 13.9 Tezde Mimari Pozisyon
 
 `query_database` eklenmesiyle PATRON! literatürdeki üç ana yaklaşımın
 **bilinçli bir hibridini** sunuyor:
@@ -226,9 +226,9 @@ asıl kazanç:
 PATRON'un katkısı: küçük yerel LLM ortamında **kısıtlı tool listesi + son çare SQL**
 yaklaşımının üretim seviyesinde güvenli ve ölçülebilir olduğunu gösterir.
 
-## 12.10 Self-Correction Mekanizmaları (2026-05-12 İterasyonu)
+## 13.10 Self-Correction Mekanizmaları (2026-05-12 İterasyonu)
 
-İlk iterasyonda (§12.1-12.9) `query_database` aracı tek-atış (single-shot) bir
+İlk iterasyonda (§13.1-13.9) `query_database` aracı tek-atış (single-shot) bir
 text-to-SQL akışıydı: LLM SQL üretir → validator geçer → çalışır veya başarısız olur.
 Ad-hoc routing eval'i (`adhoc_routing_v2.jsonl`, 25 soru) iki tipik başarısızlık ortaya
 çıkardı:
@@ -244,7 +244,7 @@ Ad-hoc routing eval'i (`adhoc_routing_v2.jsonl`, 25 soru) iki tipik başarısız
 Bu §, bu iki problemi adresleyen üç katmanlı bir self-correction stratejisini ve
 deneysel sonuçlarını sunar.
 
-### 12.10.1 Katman 1 — SQL Retry Loop
+### 13.10.1 Katman 1 — SQL Retry Loop
 
 `query_database.run()` artık 3 deneme yapıyor (1 ilk + 2 retry). Her başarısız denemede
 (validation hatası VEYA execution hatası) önceki SQL ve PostgreSQL hata mesajı bir
@@ -269,7 +269,7 @@ düzeldi?" sorusuna ölçülebilir cevap verir.
 olduğu durumlarda (yanlış kolon adı vb.) düzelttiği, ama JSONB gibi sistemik
 hatalarda yetersiz kaldığı görüldü.
 
-### 12.10.2 Katman 2 — JSONB Post-Processor + Güçlü Prompt
+### 13.10.2 Katman 2 — JSONB Post-Processor + Güçlü Prompt
 
 Retry'ın yakalayamadığı şema hatalarını sessizce düzelten **deterministik bir SQL
 post-processor** eklendi (`_post_process_sql()`):
@@ -302,7 +302,7 @@ bırakmadan** kökten çözdü. (2) Prompt'ta tarih kuralı uyarısı sayesinde 
 2026' yerine '28 Şubat 2026' ürettiği için tarih validator hiç tetiklenmedi —
 defensif katman tasarlandığı gibi sessiz beklemede kaldı.
 
-### 12.10.3 Katman 3 — Pattern Coverage Genişletme
+### 13.10.3 Katman 3 — Pattern Coverage Genişletme
 
 İlk eval'de yanlış sabit tool'a giden 9 sorunun gerçek tool ihtiyacı analiz edildi.
 `patron.intent.service.CUSTOM_QUERY_PATTERNS` 12 → 19 desen genişletildi. Eklenen
@@ -330,7 +330,7 @@ neden yetersiz kaldığına dair somut bir mikro-örnektir.
 - Regression test (14 standart soru — chitchat / sales / stock / accounting):
   **14/14 etkilenmedi**, hiçbir standart soru yanlışlıkla custom_query'ye düşmedi
 
-### 12.10.4 Mimari Pozisyon ve Tez Katkısı
+### 13.10.4 Mimari Pozisyon ve Tez Katkısı
 
 Bu üç katmanlı self-correction, LLM ekosistemindeki üç ayrı motif'i tool seviyesinde
 birleştirir:
@@ -356,9 +356,9 @@ başarı artışı sağladığını ve halüsinasyon riskini azalttığını gö
 | + JSONB Post-Processor + Güçlü Prompt | %55 SQL başarı |
 | + Pattern Coverage (19 desen) | %65 SQL başarı + routing %44 → %80 |
 
-Bu sayılar 100 soruluk full eval ile §13'de raporlanacaktır.
+Bu sayılar 100 soruluk full eval ile §12'de raporlanacaktır.
 
-### 12.10.5 Full Eval Sonuçları ve Ölçüm Metodoloji Bulgusu
+### 13.10.5 Full Eval Sonuçları ve Ölçüm Metodoloji Bulgusu
 
 100-soruluk altın küme üzerinde agent modunda yapılan tam değerlendirme (2026-05-13)
 iki bulgu üretti:
@@ -409,7 +409,7 @@ QA benchmark'la ölçmenin teorik sınırına** dair somut bir gözlemdir. Liter
 HELM, MMLU gibi stateless benchmark'lar çoklu-tur agent davranışını yakalamada
 yetersizdir; tezdeki PATRON! deneyi bu boşluğu illüstre eder.
 
-### 12.10.6 Sınırlılıklar
+### 13.10.6 Sınırlılıklar
 
 1. **JSONB post-processor sadece 2 tabloyu (product_template, product_category) ve
    bilinen kolonları (name, complete_name) kapsıyor**. Yeni JSONB alanı eklenirse

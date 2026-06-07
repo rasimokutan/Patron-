@@ -146,7 +146,7 @@ Otomatik öneriler:
 Bu lisans:
 - Akademik ve ticari kullanım serbest
 - Türev çalışmalarda atıf zorunlu
-- Genişletme önerilir (`§13.2.9`'da 1000'e çıkarma planı)
+- Genişletme önerilir (`§14.2.9`'da 1000'e çıkarma planı)
 
 Bu kümenin Türkçe ERP NLU literatürüne **açık ve sürdürülebilir bir
 benchmark** sunması hedeflenmektedir.

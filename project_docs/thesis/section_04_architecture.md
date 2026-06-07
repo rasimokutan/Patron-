@@ -64,7 +64,7 @@ Hiyerarşi:
 
 Sunum katmanı **iş mantığı tutmaz**: tüm karar (hangi tool çağrılacak,
 nasıl cevap verilecek) backend'te alınır. Bu ayrım, gelecek mobil/PWA
-istemcisi için bütünlüğü korur (§13.2.7).
+istemcisi için bütünlüğü korur (§14.2.7).
 
 ### 4.2.2 Uygulama Katmanı (Odoo Python Servisleri)
 Servis sınıflarının her biri **tek bir sorumluluğa** sahiptir:
@@ -130,7 +130,7 @@ tetiklenen tam akış adımları verilmiştir. (Sequence diyagramı:
 - UI banner bileşeni yeni event'leri RPC ile çeker, kullanıcıya
   gösterir
 
-Detay §11.4 ve §14.4.3.
+Detay §11.8 ve §15.4.3.
 
 ### 4.4.2 Export Akışı (Meta-Tool)
 - Kullanıcı "Bunu Excel olarak indir" der
@@ -163,11 +163,11 @@ Mimari tartışmaları bazen "ne **eklenmedi** ve neden" üzerine
 yapıldığında daha aydınlatıcıdır. PATRON!'un bilinçli reddiyleri:
 
 - **RAG (vektör arama)**: §5'teki state modelleri yeterli; doküman
-  tabanlı RAG §13.2.3'te gelecek çalışma
-- **Çoklu LLM havuzu**: tek model basit; çoklu model §13.2.5'te
+  tabanlı RAG §14.2.3'te gelecek çalışma
+- **Çoklu LLM havuzu**: tek model basit; çoklu model §14.2.5'te
   gelecek
 - **Görev kuyruğu (Celery, RQ)**: senkron HTTP yeterli; gerçek
-  yük geldiğinde §13.1.7
+  yük geldiğinde §14.1.7
 - **Mikroservis**: Odoo monolitiyle tam entegre; mikroservis
   ayırma operasyonel karmaşıklığı haklı çıkarmıyor
 - **WebSocket / SSE**: HTTP request-response yeterli; akış
@@ -184,7 +184,7 @@ Tezdeki tüm büyük kararlar tek bir tabloda referans için:
 |----|-------|-----------|---------|--------|
 | AD-1 | Yerel Ollama | Bulut LLM | Veri gizliliği | §2.2.1 |
 | AD-2 | Salt-okunur | Yazma yetkili | Operasyonel risk | §2.2.2 |
-| AD-3 | qwen2.5:7b | LLaMA-3 8B | TR doğruluk + RAM | §3.4 |
+| AD-3 | qwen2.5:7b | LLaMA-3 8B | TR doğruluk + RAM | §3.7 |
 | AD-4 | OWL 2 | Vue/React | Odoo native | §10 |
 | AD-5 | 3-modlu orchestrator | Tek mod | Hız+esneklik | §8 |
 | AD-6 | 3-katman halüsinasyon | Tek katman | Sınıf çeşitliliği | §9 |

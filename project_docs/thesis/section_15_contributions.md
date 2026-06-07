@@ -1,4 +1,4 @@
-# §14 Akademik Katkılar
+# §15 Akademik Katkılar
 
 PATRON! tezsel anlamda üç ana katkı sunar. Her katkı, mevcut literatür
 ve endüstri uygulamaları içinde **boş kalan bir konumda** durmaktadır.
@@ -7,7 +7,7 @@ referans bölümleri ile birlikte özetler.
 
 ---
 
-## 14.1 Yerel + Türkçe + Salt-Okunur LLM-ERP Mimarisi
+## 15.1 Yerel + Türkçe + Salt-Okunur LLM-ERP Mimarisi
 
 ### Tanım
 Açık kaynak Odoo 19 üzerine, **internetsiz** çalışan, tamamen Türkçe
@@ -36,7 +36,7 @@ read-only**. Tezdeki §3 (Literatür) bu boşluğu detaylı tartışır.
 
 ---
 
-## 14.2 ReAct + Hibrit Orchestrator (3-Modlu Çalışma)
+## 15.2 ReAct + Hibrit Orchestrator (3-Modlu Çalışma)
 
 ### Tanım
 LLM-tabanlı sistemler genellikle iki uçtan birini seçer:
@@ -75,7 +75,7 @@ else:  # auto
 
 ---
 
-## 14.3 3-Katmanlı Anti-Halüsinasyon Savunması
+## 15.3 3-Katmanlı Anti-Halüsinasyon Savunması
 
 ### Tanım
 LLM çıktısının uydurma sayı/isim üretmesini en aza indirmek için
@@ -109,29 +109,29 @@ sayı, tool dönüş JSON'unda **birebir** bulunmuyorsa cevap yeniden
 
 ---
 
-## 14.4 Yan Katkılar
+## 15.4 Yan Katkılar
 
 Birincil 3 katkı dışında belgelenmesi gereken yan çıktılar:
 
-### 14.4.1 Türkçe ERP Soru Altın Kümesi
+### 15.4.1 Türkçe ERP Soru Altın Kümesi
 `golden_set.csv` (100 satır) — Türkçe doğal dilde ERP soruları,
 beklenen niyet ve tool etiketleri. Açık kaynak (LGPL-3 ile dağıtılır)
 ve gelecek araştırmalarda **benchmark** olarak kullanılabilir.
 
-### 14.4.2 Meta-Tool Pattern
+### 15.4.2 Meta-Tool Pattern
 `export_to_excel` ve `export_to_pdf`'in **başka bir tool'u dispatch
 ederek** çıktı dönüştürmesi, tool composition için sade bir desen.
 Kullanıcının session state'ini tekrar göndermek zorunda kalmaması ve
 self-reference koruması içerir.
 
-### 14.4.3 Proaktif Uyarı Mimarisi
+### 15.4.3 Proaktif Uyarı Mimarisi
 `patron.alert` + `patron.alert.event` + cron + UI banner zinciri,
 **kullanıcı sormadan değer üreten** asistan deseni. ERP tarafında
 şablon `ir.cron` ile çalıştığından kolay yeniden kullanılabilir.
 
-### 14.4.4 Uzman Stres-Testi ve Çok-Turlu Hata Taksonomisi
+### 15.4.4 Uzman Stres-Testi ve Çok-Turlu Hata Taksonomisi
 Otomatik tek-turlu golden-set eval'ine ek olarak, tez danışmanının canlı
-çok-turlu testinden (§11.7c) türetilen **dört-sınıflı hata taksonomisi**
+çok-turlu testinden (§12.8) türetilen **dört-sınıflı hata taksonomisi**
 (dönem-çözücü, tool-öncesi uydurma, anlamsal eşleşme, eko/mazeret). Her sınıf
 kanıt → kök neden → düzeltme → **saf-fonksiyon önce/sonra kanıt scripti** zinciriyle
 belgelenir. Katkı niteliği: çok-turlu bağlam hatalarının, nicel eval'in
@@ -150,5 +150,5 @@ asistanları için tekrar kullanılabilir bir QA yöntemi.
 | 3-Katman Anti-Halüsinasyon | Güvenlik | §12.3 |
 | TR Altın Küme (yan) | Kaynak/dataset | Ek B |
 | Meta-Tool Pattern (yan) | Yazılım deseni | §7 |
-| Proaktif Uyarı Mimarisi (yan) | UX deseni | §11.4 |
-| Uzman Stres-Testi + Hata Taksonomisi (yan) | Değerlendirme yöntemi | §11.7c |
+| Proaktif Uyarı Mimarisi (yan) | UX deseni | §11.8, §15.4.3 |
+| Uzman Stres-Testi + Hata Taksonomisi (yan) | Değerlendirme yöntemi | §12.8 |

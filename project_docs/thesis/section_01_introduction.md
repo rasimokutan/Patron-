@@ -58,7 +58,7 @@ Bu amaç üç ölçülebilir alt hedefe bölünür:
 
 ## 1.3 Çalışmanın Katkıları
 
-Detayları §14'te işlenen üç ana katkı şunlardır:
+Detayları §15'te işlenen üç ana katkı şunlardır:
 
 1. **Yerel + Türkçe + Salt-okunur LLM-ERP mimarisi**: literatürde
    bulut LLM, yazma yetkili kopilot ve İngilizce-öncelikli
@@ -72,7 +72,7 @@ Detayları §14'te işlenen üç ana katkı şunlardır:
    veri şeması doğrulama (L2) ve cevap-içi sayı doğrulama (L3) — her
    katman farklı sınıf hatayı yakalar.
 
-Yan çıktılar olarak (§14.4) Türkçe ERP soru altın kümesi (`golden_set.csv`,
+Yan çıktılar olarak (§15.4) Türkçe ERP soru altın kümesi (`golden_set.csv`,
 100 soru), meta-tool çıktı dönüştürme deseni (`export_to_excel/pdf`)
 ve proaktif uyarı mimarisi (`patron.alert` + cron + UI banner) sunulur.
 
@@ -95,7 +95,7 @@ Tasarım-uygulama-değerlendirme döngüsü kullanılmıştır:
 |-------|--------|
 | §1 | Giriş — bu bölüm |
 | §2 | Problem tanımı — sorulan sorular ve mevcut ERP kullanım sürtünmesi |
-| §3 | Literatür taraması — LLM+ERP, ReAct, anti-halüsinasyon, yerel LLM |
+| §3 | Literatür taraması — açık kaynak ERP/Odoo, custom module geliştirme, LLM+ERP, ReAct, anti-halüsinasyon, yerel LLM |
 | §4 | Sistem mimarisi — bileşen şeması, veri akışı |
 | §5 | Veri modeli — `patron.config`, `patron.conversation`, `patron.message`, `patron.alert` |
 | §6 | Güvenlik ve erişim — Patron grubu, salt-okunur kanıt |
@@ -103,11 +103,13 @@ Tasarım-uygulama-değerlendirme döngüsü kullanılmıştır:
 | §8 | ReAct döngüsü ve hibrit orchestrator — fast/auto/agent algoritması |
 | §9 | Anti-halüsinasyon tasarımı — L1/L2/L3 katmanları |
 | §10 | Implementation detayları — Odoo 19 + OWL 2 + Ollama entegrasyonu |
-| §11 | Kullanım senaryoları — 5 örnek + ekran görüntüleri |
+| §11 | Kullanım senaryoları — örnek diyaloglar + ekran görüntüleri |
 | §12 | Sistem değerlendirmesi — eval sonuçları, ablation |
-| §13 | Sınırlamalar ve gelecek çalışmalar |
-| §14 | Akademik katkılar |
-| §15 | Sonuç |
+| §13 | Hibrit mimari — önceden tanımlı araçlar + emergent Text-to-SQL |
+| §14 | Sınırlamalar ve gelecek çalışmalar |
+| §15 | Akademik katkılar |
+| §16 | Sonuç |
+| Kaynakça | Akademik kaynaklar + yazılım/ürünler (31 kayıt) |
 | Ek A | Tool kataloğu (17 tool şeması) |
 | Ek B | Altın küme örnek soruları |
 

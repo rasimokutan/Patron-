@@ -26,7 +26,7 @@ Bu iki amaca hizmet eden 5 model:
 
 Eski `patron.query.log` modeli kademeli olarak `patron.message`
 ile değiştirilmektedir (geriye dönük uyumluluk için silinmedi —
-§13.3 teknik borç).
+§14.3 teknik borç).
 
 ---
 
@@ -78,7 +78,7 @@ Tarayıcı session'a benzer ama backend'te kalıcıdır.
 
 ### Tasarım Gerekçesi
 - **session_token**: tarayıcı yenilense bile aynı konuşmayı bul
-- **company_id**: gelecekteki holding senaryosu için (§13.2.8)
+- **company_id**: gelecekteki holding senaryosu için (§14.2.8)
 - **computed alanlar**: liste görünümünde ek sorgu olmadan özet
 - **active**: silmek yerine arşivle (audit trail bozulmasın)
 
@@ -121,14 +121,14 @@ Bir konuşma içindeki tek bir mesaj. ChatML benzeri rol sistemi.
   etmek zorunda kalmaması, frontend basit kalır
 - **token_usage + latency_ms**: §12.4 metrik raporları için
   doğrudan hazır veri
-- **llm_model**: gelecekte çoklu model deneyimi (§13.2.5)
+- **llm_model**: gelecekte çoklu model deneyimi (§14.2.5)
   karşılaştırma için audit sağlar
 
 ### Boyut Yönetimi
 Mesaj sayısı zamanla artar; veritabanı boyutunu kontrol için:
 - Eski konuşmaları arşivleme (`active=False`)
 - Saklanan mesaj sayısı için yapılandırma (`max_messages_per_conversation`)
-- Gelecek: rolling summary ile sıkıştırma (§13.2.4)
+- Gelecek: rolling summary ile sıkıştırma (§14.2.4)
 
 ---
 
@@ -216,7 +216,7 @@ Tam ER diyagramı: `architecture.md` D6.
 PostgreSQL bu hacmi **rahatlıkla** yönetir. Kritik nokta:
 - `patron.message.conversation_id` üzerinde index var (FK)
 - `patron.alert.event.triggered_at` üzerinde index önerilir
-  (banner sorgusu için) — §13.3 teknik borç
+  (banner sorgusu için) — §14.3 teknik borç
 - `total_tokens / total_latency_ms` computed alanları `store=True`
   (her sorguda yeniden hesaplanmaz)
 
@@ -224,7 +224,7 @@ PostgreSQL bu hacmi **rahatlıkla** yönetir. Kritik nokta:
 
 PATRON! Odoo 19'un `migrations/<v>/post-migration.py` mekanizmasını
 kullanır. v0.3 → v0.3.5 geçişinde `patron.query.log`'tan `patron.message`'a
-veri taşıma kısmen tamamlanmıştır; tam tamamlama §13.3'te listelidir.
+veri taşıma kısmen tamamlanmıştır; tam tamamlama §14.3'te listelidir.
 
 Migration güvenliği:
 - `version` bump'ı bağlam dışı atlamak yapılmaz (her bump uygulanır)

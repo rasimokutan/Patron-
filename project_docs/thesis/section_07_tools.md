@@ -127,7 +127,7 @@ dakikadan fazla sürmez.
 ### 7.4.3 Performans Notu
 `get_all_schemas()` her ReAct turunda çağrılır. 17 tool için cost
 ihmal edilebilir (~5 ms), ama tool sayısı 50+'ya çıktığında bir
-class-level cache eklenmesi önerilir (§13.3 teknik borç).
+class-level cache eklenmesi önerilir (§14.3 teknik borç).
 
 ## 7.5 Meta-Tool Pattern: `export_to_excel` / `export_to_pdf`
 

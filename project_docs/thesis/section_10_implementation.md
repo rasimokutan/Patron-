@@ -322,7 +322,7 @@ nesnesi olarak `web.assets_backend` üzerinden yüklenir (vendored,
 - Asistan mesajları sola yaslı, gri balon
 - Tool/sistem mesajları küçük, italik
 - Maksimum yükseklik + scroll
-- Mobil < 480px responsive sınırlı (§13.2.7'de gelecek iyileştirme)
+- Mobil < 480px responsive sınırlı (§14.2.7'de gelecek iyileştirme)
 
 ## 10.8 Ollama Entegrasyon Detayları
 

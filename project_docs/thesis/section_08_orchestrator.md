@@ -26,7 +26,7 @@ PATRON! bu uçların arasında **dinamik geçiş** yapar:
 - **Yaklaşım**: anahtar kelime → niyet → tool dispatch (LLM tool-call yok)
 - **Cevap kompozisyonu**: tool sonucu + kısa LLM özeti
 - **Hedef gecikme**: P95 < 800 ms (hedef metrik; gerçek donanımda
-  CPU LLM komposizyonu nedeniyle daha yüksek olabilir, §13.1.3)
+  CPU LLM komposizyonu nedeniyle daha yüksek olabilir, §14.1.3)
 - **Ne zaman uygun**: net intent ifade eden sorular ("bu ay satış",
   "düşük stok ürünler")
 - **Risk**: niyet sınıflandırıcı yanılırsa fallback chitchat
@@ -158,7 +158,7 @@ ReAct döngüsünde LLM'e gönderilen mesaj listesi sırayla:
 - Sistem prompt + history token bütçesi LLM context limit'ten az tutulur
 
 ### 8.6.2 Bilinen Sınır
-Uzun konuşmada token bütçesi aşılabilir; rolling summary §13.2.4
+Uzun konuşmada token bütçesi aşılabilir; rolling summary §14.2.4
 gelecek çalışma.
 
 ## 8.7 LLM Çağrısı Detayı
@@ -198,7 +198,7 @@ Tasarım kararları:
 | Agent | ≤ 5.0 sn | ≤ 8.0 sn | 2-3 (ReAct ortalama) |
 
 Donanım profili (CPU 8 GB RAM) üzerinde fast P95 hedefi gerçekçi
-olmayabilir; tezde §13.1.3 bu sınırlamayı açıkça belgeleyip donanım
+olmayabilir; tezde §14.1.3 bu sınırlamayı açıkça belgeleyip donanım
 profilinin etkisini tartışır.
 
 ### 8.8.2 Ablation Önerisi
@@ -225,7 +225,7 @@ bir mesaj alır.
 
 ## 8.9b Deterministik Keyword-Pin Katmanı (Routing Sertleştirme)
 
-Intent-bazlı tool filtreleme (§11.4 Aksiyon D) yanlış tool seçimini büyük
+Intent-bazlı tool filtreleme (§12.6.3 Aksiyon D) yanlış tool seçimini büyük
 ölçüde önlese de, 7B model **doğru domain içinde** bile zaman zaman yanlış
 tool'a kayabiliyordu. Bunun üzerine, ReAct turundan **önce** çalışan
 deterministik bir pin katmanı eklendi: `PatronAgent._pin_tools_by_keyword`.
@@ -252,7 +252,7 @@ Eşleşen tek tool, `forced_tool` olarak ReAct turuna geçirilir; system content
 "ZORUNLU: SADECE '<tool>' tool'unu çağır" direktifi enjekte edilir ve bir
 auto-execute güvenlik ağı modelin yine de boş tur dönmesine karşı tool'u koşturur.
 
-Bu katman §11.5'teki gözlemin operasyonel karşılığıdır: **seçim kümesini fiziksel
+Bu katman §12.6.3'teki gözlemin operasyonel karşılığıdır: **seçim kümesini fiziksel
 olarak kısıtlamak, prompt-tabanlı yönlendirmeden daha güvenilirdir.** Offline
 regresyon (`scripts/smoke_pin_v550_offline.py`) 29/29, canlı doğrulama 5/5.
 

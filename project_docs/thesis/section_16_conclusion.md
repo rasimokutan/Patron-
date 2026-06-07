@@ -1,6 +1,6 @@
-# §15 Sonuç
+# §16 Sonuç
 
-## 15.1 Çalışmanın Özeti
+## 16.1 Çalışmanın Özeti
 
 Bu tez, üst düzey yöneticilerin ERP verisine **doğal Türkçe** ile
 erişebildiği, **internet bağımsız** çalışan ve **ERP'ye yazma yapmayan**
@@ -23,7 +23,7 @@ veri sızdırmadan, yazma yetkisi vermeden, ekonomik donanımda ve
 §10 bu tasarımın kod düzeyinde uygulanabilirliğini gösterdi; §12
 ölçülebilir başarı kriterlerine karşı sistemin performansını raporladı.
 
-## 15.2 Hipotezlere Dönüş
+## 16.2 Hipotezlere Dönüş
 
 §1'de tanımlanan üç ölçülebilir hipotez şu sonuçlara ulaştı:
 
@@ -37,7 +37,7 @@ sıfırdan kurulum kılavuzu hazır.
 ### H2 — Doğru tool seçimi
 **Eval ile doğrulanacak (§12.2).** Hedef eşikler: fast modunda ≥
 %85, agent modunda ≥ %87. Smoke koşumda (3 soru) tüm cevaplar
-ok=True; tam 100 soruluk koşum manuel etiketleme bekliyor (§13.2).
+ok=True; tam 100 soruluk koşum manuel etiketleme bekliyor (§14.2).
 
 ### H3 — Halüsinasyon kontrolü
 **Ablation tasarımı tamamlandı (§9.6).** Hedef: tüm katmanlar açık
@@ -49,47 +49,47 @@ Bu üç hipotezden H1 doğrulandı, H2 ve H3 ölçüm metodolojisi
 hazırlandı; nihai değerlendirme tam eval koşumu sonrası §12'de
 sonuçlandırılacaktır.
 
-## 15.3 Ana Bulgular ve İçgörüler
+## 16.3 Ana Bulgular ve İçgörüler
 
-### 15.3.1 Tek Tasarım Her Soruya Uymaz
+### 16.3.1 Tek Tasarım Her Soruya Uymaz
 §8'in en önemli bulgusu: salt anahtar kelime ve salt LLM
 yaklaşımları **zıt yönlerden başarısız** olur. Hibrit 3 mod —
 sorunun karmaşıklığına göre uygun deseni seçmek — hız ve
 esneklik dengesini birden mümkün kılar. Bu bulgu literatürdeki
-"tek pattern" tartışmalarına (§3.2) bir karşı örnek sunar.
+"tek pattern" tartışmalarına (§3.5) bir karşı örnek sunar.
 
-### 15.3.2 Halüsinasyon Tek Katmanla Çözülemez
+### 16.3.2 Halüsinasyon Tek Katmanla Çözülemez
 §9 ablation tasarımı, halüsinasyonun farklı sınıfta hatalardan
 oluştuğunu (niyet sapması, yapısal kirlilik, sayısal uydurma)
 ve bu farklı sınıfların **bağımsız savunma** gerektirdiğini ortaya
 koydu. Tek katman çözümler (yalnızca temperature=0, yalnızca prompt
 talimatı) yetersiz; çok katmanlı bağımsız savunma daha sağlamdır.
 
-### 15.3.3 Salt-Okunurluk Mimari Olarak Saf Kalır
+### 16.3.3 Salt-Okunurluk Mimari Olarak Saf Kalır
 §6'da gösterildiği gibi, "yazmama" sözleşmesi tek bir grep komutuyla
 denetlenebilir bir mühendislik özelliğidir. Bu kısıt tasarımı
 sadeleştirir: onay akışı, audit trail karmaşıklığı, undo desteği
 gibi yazma-yetkili kopilotların taşıdığı yük PATRON!'da yoktur.
 Akademik bir prototip için bu kısıt **özelliktir, eksik değildir**.
 
-### 15.3.4 Yerel LLM Mühendislik Olarak Fizibildir
+### 16.3.4 Yerel LLM Mühendislik Olarak Fizibildir
 8 GB RAM ve CPU only (GPU'suz) bir KOBİ donanımında `qwen2.5:7b`
 ile **çalışan** bir asistan kuruldu. Gecikme P95 < 800 ms hedefi
-fast modunda gerçekçi olmasa da (§13.1.3), kullanılabilir bir
+fast modunda gerçekçi olmasa da (§14.1.3), kullanılabilir bir
 deneyim için yeterli. Bu bulgu, "LLM ancak bulutla işe yarar"
 varsayımına karşı somut bir fizibilite kanıtı sunar.
 
-### 15.3.5 Türkçe-Öncelik Tasarım Kararıdır
+### 16.3.5 Türkçe-Öncelik Tasarım Kararıdır
 TR sistem prompt + TR intent sözlük + TR UI'nin birlikte
 kullanımı, modelin "İngilizce'ye çevir, sonra cevap ver" tuzağına
 düşmesini engeller. Sayı formatı (TR `40.000,00`) gibi ayrıntılar
 post-filter regex'ine kadar inip etiketlemede tutarlılık sağlar.
 Çok dilli destek tasarım kararı değil, **gelecek çalışmadır**
-(§13.2.2).
+(§14.2.2).
 
-## 15.4 Akademik Katkıların Kısa Özeti
+## 16.4 Akademik Katkıların Kısa Özeti
 
-§14'te detaylandırılan üç ana katkı:
+§15'te detaylandırılan üç ana katkı:
 
 1. **Yerel + Türkçe + Salt-okunur LLM-ERP mimarisi** —
    literatürde bulut, yazma yetkili ve İngilizce-öncelikli
@@ -106,9 +106,9 @@ Yan çıktılar: TR ERP soru altın kümesi (`golden_set.csv`, 100 soru),
 meta-tool composition deseni (`export_to_excel/pdf`), proaktif uyarı
 mimarisi (`patron.alert` + cron + UI banner).
 
-## 15.5 Gelecek Çalışma Yönleri (özet)
+## 16.5 Gelecek Çalışma Yönleri (özet)
 
-§13.2'de detaylandırılan 9 yön; en yüksek değerli üçü:
+§14.2'de detaylandırılan 9 yön; en yüksek değerli üçü:
 
 - **Yazma yetkili asistan (action mode)**: 2-aşamalı kullanıcı
   onayı + audit trail ile sınırlı yazma. Operasyonel asistana
@@ -119,7 +119,7 @@ mimarisi (`patron.alert` + cron + UI banner).
 - **Çoklu model karması**: hızlı soru → 3B, karmaşık → 7B,
   matematik → özel model. Maliyet/performans optimizasyonu.
 
-## 15.6 Bilimsel Katkı Niteliği
+## 16.6 Bilimsel Katkı Niteliği
 
 Bu çalışmanın akademik konumu:
 - **Mühendislik/uygulama tezi**: yenilik birincil olarak yeni bir
@@ -132,7 +132,7 @@ Bu çalışmanın akademik konumu:
   (özellikle 3-katman anti-halüsinasyon ve hibrit orchestrator
   pattern'leri).
 
-## 15.7 Kişisel Değerlendirme
+## 16.7 Kişisel Değerlendirme
 
 Tez geliştirme süreci 23 günlük bir maraton oldu (`PROGRESS.md`
 audit trail'i kanıttır). Bu süre içinde:
@@ -147,7 +147,7 @@ audit trail'i kanıttır). Bu süre içinde:
   PROGRESS güncellemesi, `thesis/` altında her bölüm için ayrı
   MD) son aşamada "tezi yazma" yükünü dramatik olarak azalttı.
 
-## 15.8 Kapanış
+## 16.8 Kapanış
 
 PATRON!, ERP-LLM entegrasyonunda **gizliliği koruyarak, riski
 sınırlayarak, bir KOBİ'nin tipik donanımında çalışacak şekilde**

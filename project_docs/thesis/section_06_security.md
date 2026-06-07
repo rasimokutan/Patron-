@@ -187,7 +187,7 @@ hem akademik araştırma için (sonradan etiketleme) çift fayda sağlar.
 - **Session token rotasyonu yok**: bir token süresiz geçerli;
   düzenli rotasyon güvenlik için faydalı
 
-Bu sınırların hepsi §13.3 teknik borç ve §13.2 gelecek çalışma
+Bu sınırların hepsi §14.3 teknik borç ve §14.2 gelecek çalışma
 listesinde belirtilmiştir.
 
 ## 6.10 Bölüm Çıkışı
