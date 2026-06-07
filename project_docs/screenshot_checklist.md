@@ -103,22 +103,34 @@ Her görüntü çekildikten sonra ilgili satırın `[ ]`'ı `[x]` yapılır.
 
 ---
 
-## Durum (2026-06-02 otomatik çekim)
+## Durum (2026-06-06 güncel)
 
-**Çekildi (23/28)** — `screenshots/` altında, Playwright + canlı veri ile:
-`01,02,03,04,05,06,08,09,10,11,13,14,15,16,17,18` (PATRON) +
-`22,23,24,25,26,27,28` (RAG). #05 ve #23 poster çekimlerinden alındı.
-#26 wizard bug'ı düzeltildikten sonra çekildi.
+**Çekildi (28/28 — TAMAMLANDI)** — `screenshots/` altında:
+`01,02,03,04,05,06,07,08,09,10,11,12,13,14,15,16,17,18,19,20,21` (PATRON) +
+`22,23,24,25,26,27,28` (RAG).
+- **#22/#23/#24** (2026-06-06): RAG arayüzü modernleşince (v19.0.1.3.0) yeniden çekildi.
+  #24 ilk seferinde #23 kopyası çıkmıştı (eski `.o_odoo_help_assistant__` selektörü);
+  `redo24.py` ile yeni `.o_oha__` selektörleri + taze sohbet + farklı soru ile düzeltildi.
+- **#19** (2026-06-06): `render_test_shot.py` benzeri Pygments ile `tool_registry.py`
+  1-67. satır (42 araçlık KNOWN_TOOLS), monokai + satır numaralı kod görseli.
+- **#20** (2026-06-06): `odoo19_v1` kopyası `odoo19_test` üzerinde gerçek koşum
+  → `0 failed, 0 error(s) of 13 tests`; `render_test_shot.py` ile terminal görseli.
+  (Not: `read_group` Odoo 19'da deprecated → log'a stack basıyor ama çalışıyor;
+  `_read_group`'a geçiş ileride bu uyarıyı susturur. Tez DB'sine dokunulmadı.)
+- **#12** (2026-06-06): `capture_offline12.py` — `/patron/healthcheck` yanıtı `ok:false`'a
+  çevrilerek uygulamanın GERÇEK offline UI'i (kırmızı nokta + "Tekrar Dene" + devre
+  dışı composer) render edildi. (Ollama'yı durdurmak güvenilmez: tepsi uygulaması
+  sunucuyu otomatik yeniden başlatıyor.)
 
-**Kalan (kullanıcı/manuel veya geliştirme fazı):**
-- [ ] **#07** İndirilen Excel dosyasını aç (LibreOffice/Excel) → ekran görüntüsü (manuel)
-- [ ] **#12** Ollama offline + "Tekrar Dene" — Ollama'yı durdur, sayfayı yenile (manuel)
-- [ ] **#19** Kod görüntüsü `tools/tool_registry.py` (editör kesiti, manuel)
-- [ ] **#20** Test çıktısı — terminalde çalıştır + ekran görüntüsü:
-      `python odoo-bin -c odoo.conf -d <test_db> -u patron --test-enable --test-tags=/patron --stop-after-init`
-      (gerçek tez DB'sinde migration riski; ayrı test DB önerilir)
-- [ ] **#21** Mimari diyagram (tez görseli)
-- [ ] **#26** RAG indeks sihirbazı — wizard açılışta HATA veriyor (bug); geliştirme fazında düzeltilecek
+**#07 / #21 (2026-06-06 tamamlandı):**
+- [x] **#07** `export07_run.py` ile gerçek `export_to_excel` pipeline'ı (get_top_customers,
+      5 müşteri) → xlsx üretildi (rollback, kalıcı ek yok); `render_export07.py` ile
+      elektronik-tablo görünümlü PNG (sütun A/B/C, satır no, Türkçe sayı formatı, Özet).
+- [x] **#21** `render_arch21.py` ile 3 katmanlı sistem mimarisi diyagramı (Kullanıcı →
+      OWL → PATRON/RAG → Ortak Altyapı; "tamamen yerel" sınırı, KVKK ribbonu).
+
+**Sonraki (içerik işi):** KVKK maskeleme, Bulgular bölümüne yerleştirme + açıklama
+paragrafları, senaryo MD'lerindeki `[EKRAN GÖRÜNTÜSÜ: ...]` yer tutucularını `![]()` yap.
 
 **Sonraki adımlar:**
 - [ ] KVKK maskeleme (görsellerde mail/isim köşesi)
