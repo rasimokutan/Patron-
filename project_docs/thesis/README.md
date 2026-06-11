@@ -28,9 +28,11 @@ biçim uyarlaması gerekir.
 | `appendix_b_golden_set.md` | Ek B — Türkçe ERP Soru Altın Kümesi (örnekler) | Hazır |
 
 ## Eksik (kullanıcı tarafı işler)
-- §11/§12 ekran görüntülerinde KVKK maskelemesi (mail/isim köşesi)
 - §12 tam eval koşumu (3 mod × 100) + manuel etiketleme ile sayısal tabloların kesinleştirilmesi
-- Kaynakça (`kaynakca.md`) → üniversite atıf stiline (APA 7 / IEEE) son biçimleme
+
+## Tamamlandı
+- **KVKK denetimi** → 28 ekran görüntüsünün tamamı kontrol edildi (17'si görsel inceleme + tümü Windows Türkçe OCR ile e-posta/isim deseni taraması). **Gerçek kişisel veri bulunamadı:** özel PATRON/RAG arayüzleri kullanıcı kimliği göstermiyor; Odoo arka-uç görünümleri jenerik "Administrator" / "My Company" hesabıyla çekilmiş; müşteri adları kurgusal tekstil bayileri ("Mersin Bayii", "Ankara Bayi" vb.). Maskeleme gerekmedi.
+- Kaynakça (`kaynakca.md`) → **APA** stiline biçimlendi (KSBÜ Yazım Kılavuzu zorunlu kıldı). Tüm çok yazarlı künyelerin yazar listeleri arXiv/DOI'den doğrulandı; ToolLLM ilk yazarı düzeltildi (Tang → Qin, §3 metin-içi atıf dahil). Dergi/kitap adları italik, makale başlıkları düz; metin-içi `(Soyad, yıl)`.
 
 ## Mermaid Render
 GitHub doğal render eder. PDF için:

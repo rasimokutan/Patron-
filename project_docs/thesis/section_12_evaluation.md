@@ -73,12 +73,30 @@ keyword-pin** katmanı (v541→v560) doğru domain içinde bile yanlış tool
 seçimini hedef alır; offline pin regresyon kümesi **29/29 doğru**, canlı
 doğrulama **5/5** sonuç verir (§12.6.5).
 
-**Hedef eşikler** (tam manuel-etiketli koşumda doğrulanacak, §14.1.8):
-fast modunda doğru tool seçimi ≥ %85, agent modunda ≥ %87.
+**Ölçülen sonuç** (v19.0.6.0, 2026-06-08; üç mod × 100 soru, oturum-izole
+koşum). `analyze_tool_calls.py`, çağrılan `tool_calls[].name` listesini
+doğrudan `expected_tool` ile karşılaştırır (intent-domain ile değil; §12.1
+metodoloji). `expected_tool` tanımlı 82 soruda:
 
-> Naif (izole olmayan) bir koşumda tool metriği 44/82 (%53,7) görünmüştür;
-> ancak bu sayının tamamı §12.1.2'deki konuşma-belleği kontaminasyonundan
-> kaynaklanır ve gerçek yeteneği yansıtmaz.
+| Mod | Birebir doğru tool | Oran |
+|---|---:|---:|
+| Otomatik | 72 / 82 | **%87,8** |
+| Agent | 72 / 82 | **%87,8** |
+| Hızlı | — | fast yol `tool_calls` yaymaz (kural-tabanlı hızlı yol, §8) |
+
+10 ıskanın **6'sı** export takip sorusudur ("**Bunu** Excel'e aktar",
+"PDF olarak indir") ve oturum-izole koşumda "bunu" sözcüğünün işaret
+edeceği önceki sonuç bulunmadığından yapısal olarak yanıtlanamaz — bu bir
+**ölçüm artefaktı**dır (§12.1.2), routing kusuru değil. Bu altı vaka
+dışlandığında oran **72 / 76 = %94,7**'ye çıkar. Kalan dört ıskanın
+ikisi (`get_aged_receivables` ↔ `get_overdue_invoices`; `compare_periods`
+↔ `get_sales_summary`) altın etiketten savunulabilir biçimde sapan, içerik
+olarak doğru seçimlerdir. Böylece her iki mod da daha önce hedef olarak
+konan **≥ %87 eşiğini ölçülerek karşılamaktadır.**
+
+> Naif (izole **olmayan**) bir koşumda aynı metrik 44/82 (%53,7)
+> görünmüştür; ancak bu düşüş tümüyle §12.1.2'deki konuşma-belleği
+> kontaminasyonundan kaynaklanır — oturum izolasyonu ölçümün ön koşuludur.
 
 ---
 
@@ -124,16 +142,22 @@ halüsinasyon. Yakalanamayan sınıf — sayı içermeyen kavramsal halüsinasyo
 Gecikme, yerel CPU çıkarımının doğrudan bir fonksiyonudur ve modlara göre
 keskin biçimde değişir.
 
-| Mod | Mekanizma | Tipik gecikme | Kaynak |
-|---|---|---|---|
-| **Hızlı** | Kural-tabanlı (anahtar kelime → tool), LLM döngüsü yok | saniye-altı / birkaç sn | §8 |
-| **Otomatik** | chitchat fast'te, ERP sorusu agent'a | değişken | §8 |
-| **Agent** | Tam ReAct (LLM tool-calling + observation döngüsü) | **p50 ≈ 34 sn, p95 ≈ 95 sn** | tam eval, §13.10.5 |
+Aşağıdaki değerler v19.0.6.0 (2026-06-08) üç-mod × 100 soru oturum-izole
+koşumundan **ölçülmüştür** (`qwen2.5:7b`, CPU çıkarımı):
 
-Agent modu p50/p95 değerleri `qwen2.5:7b` ile CPU üzerinde ReAct
-döngüsünün maliyetini yansıtır; her tur bir LLM çağrısı içerdiği için
-çok-tur sorular en yüksek gecikmeyi üretir. v540 iterasyonu P95'i **−%37**
-iyileştirmiştir (§12.6.5).
+| Mod | Mekanizma | p50 | p95 | maks |
+|---|---|---:|---:|---:|
+| **Hızlı** | Kural-tabanlı (anahtar kelime → tool), tek LLM çağrısı | **18,7 sn** | 46,6 sn | 52,1 sn |
+| **Otomatik** | chitchat fast'te, ERP sorusu agent'a | **25,7 sn** | 53,5 sn | 83,5 sn |
+| **Agent** | Tam ReAct (LLM tool-calling + observation döngüsü) | **24,6 sn** | 60,8 sn | 74,6 sn |
+
+p50/p95 değerleri `qwen2.5:7b` ile CPU üzerinde çıkarımın maliyetini
+yansıtır; agent modunda her ReAct turu bir LLM çağrısı içerdiği için
+çok-tur sorular en yüksek gecikmeyi (p95 60,8 sn) üretir. v540 iterasyonu
+daha önceki bir koşumda P95'i **−%37** iyileştirmiştir (§12.6.5). Hızlı
+modun saniye-altı olmaması, kural-tabanlı yolun yine de tek bir LLM
+çağrısıyla doğal-dil yanıtı üretmesindendir; gecikme baskınlıkla model
+çıkarımıdır, ERP sorgusu değil.
 
 **Altyapı koşulu:** İlk koşumda 33/100 soru, `odoo.conf`'ta
 `limit_time_real` ayarının olmaması nedeniyle (varsayılan 120 sn

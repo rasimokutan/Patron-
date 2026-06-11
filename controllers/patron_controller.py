@@ -342,8 +342,30 @@ class PatronController(http.Controller):
                 pass
             return self._err(_("Sorunuzu anlayamadım. Lütfen farklı bir şekilde sorun."))
 
-        log_vals["intent_domain"] = intent.get("domain") or "unknown"
-        log_vals["intent_operation"] = intent.get("operation") or "other"
+        # v19.0.6.1.0: intent_domain/operation Selection alanları sabit kümedir;
+        # sınıflandırıcı bazen pipe-joined ("sales|purchase|stock") ya da küme-dışı
+        # ("custom_query", "forecast", "production") değer döndürüyor → query.log
+        # yazımında "Wrong value for ... intent_domain" ValueError'ı (fast yolda 4
+        # soru çöküyordu). Ham `intent` dict'i routing için DEĞİŞTİRMEDEN, yalnızca
+        # log'a yazılacak değeri geçerli seçeneğe indirgiyoruz.
+        _raw_dom = (intent.get("domain") or "").strip().lower()
+        if not _raw_dom:
+            _dom = "unknown"
+        elif "|" in _raw_dom or "," in _raw_dom:
+            _dom = "mixed"
+        elif _raw_dom == "production":
+            _dom = "mrp"
+        elif _raw_dom in ("sales", "purchase", "stock", "accounting",
+                          "mrp", "mixed", "chitchat", "unknown"):
+            _dom = _raw_dom
+        else:
+            _dom = "unknown"
+        _raw_op = (intent.get("operation") or "").strip().lower()
+        _raw_op = _raw_op.split("|")[0].split(",")[0].strip()
+        _op = _raw_op if _raw_op in ("trend", "ranking", "total", "comparison",
+                                     "detail", "forecast", "other") else "other"
+        log_vals["intent_domain"] = _dom
+        log_vals["intent_operation"] = _op
         log_vals["intent_payload"] = intent
 
         # 1.5) CHITCHAT veya BELİRSİZ — ERP verisi çekmeden doğrudan sohbet yanıtı üret.

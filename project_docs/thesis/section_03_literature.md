@@ -176,7 +176,7 @@ Ortak özellikler:
 LLM'in iş süreçlerine entegrasyonu üzerine literatürde son yıllarda
 hızlı bir artış gözlemlenir:
 
-- **Tang vd. (2024) — "ToolLLM"**: LLM'e dış araç çağırma yeteneği
+- **Qin vd. (2024) — "ToolLLM"**: LLM'e dış araç çağırma yeteneği
   kazandırma; geniş tool kütüphaneleri ile değerlendirme.
 - **Wu vd. (2023) — "AutoGen"**: çok ajanlı LLM çerçeveleri,
   konuşmaya dayalı kurumsal otomasyon.
@@ -397,7 +397,7 @@ bir prototip sunar: hem Odoo custom module geliştirme pratiğine
 - Manakul, P. vd. (2023). *SelfCheckGPT: Zero-Resource Black-Box Hallucination Detection.* EMNLP
 - Wang, X. vd. (2022). *Self-Consistency Improves Chain of Thought Reasoning.* arXiv:2203.11171
 - Touvron, H. vd. (2023). *LLaMA: Open and Efficient Foundation Language Models.* arXiv:2302.13971
-- Tang, Q. vd. (2024). *ToolLLM: Facilitating Large Language Models to Master 16000+ Real-World APIs.* ICLR
+- Qin, Y. vd. (2024). *ToolLLM: Facilitating Large Language Models to Master 16000+ Real-World APIs.* ICLR
 - Wu, Q. vd. (2023). *AutoGen: Enabling Next-Gen LLM Applications via Multi-Agent Conversation.* arXiv:2308.08155
 - Liu, B. vd. (2023). *LLM+P: Empowering Large Language Models with Optimal Planning Proficiency.* arXiv:2304.11477
 - Schweter, S. (2020). *BERTurk - BERT models for Turkish.* Zenodo

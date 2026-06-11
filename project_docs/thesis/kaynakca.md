@@ -1,82 +1,82 @@
-# Kaynakça
+# KAYNAKÇA
 
-> Bu liste tez metninde (özellikle §3 Literatür Taraması, §12 Değerlendirme
-> ve §13 Hibrit Mimari bölümlerinde) atıfta bulunulan tüm kaynakları
-> içerir. Akademik kaynaklar yazar soyadına göre alfabetik sıralanmıştır;
-> yazılım, model ve ticari ürünler ayrı bölümde verilmiştir. Çok yazarlı
-> çalışmalarda ilk yazardan sonra "vd." (ve diğerleri) kısaltması
-> kullanılmıştır.
+> KSBÜ Yazım Kılavuzu'na göre kaynakça **APA (son sürüm)** stilinde verilmiştir.
+> Liste, ilk yazarın soyadına göre alfabetik sıralanmıştır; **dergi / kitap /
+> bağımsız eser adları italik**, makale başlıkları düz yazılmıştır. Kılavuzun
+> çok yazarlı örnek kalıbına uygun olarak, altı yazardan fazla olan İngilizce
+> kaynaklarda altıncı yazardan sonra "et al." kullanılmıştır. Metin içi
+> göndermeler parantez içi **(Soyad, yıl)** biçimindedir. Yazılım, model ve
+> ticari ürünler kaynakçanın sonunda ayrı bir başlık altında verilmiştir.
 
 ## Akademik Kaynaklar
 
-1. Huang, L. vd. (2023). *A Survey on Hallucination in Large Language Models: Principles, Taxonomy, Challenges, and Open Questions.* arXiv:2311.05232.
+Huang, L., Yu, W., Ma, W., Zhong, W., Feng, Z., Wang, H. et al. (2023). A survey on hallucination in large language models: Principles, taxonomy, challenges, and open questions. *arXiv*. https://arxiv.org/abs/2311.05232
 
-2. Ibrahim, Dharmawan, Y. S. & Ngatini. (2022). *Implementation of Open-Source ERP-Based Fleet Management System on SMEs Transportation Service Provider.* Jurnal RESTI (Rekayasa Sistem dan Teknologi Informasi), 6(5), 883–890.
+Ibrahim, Dharmawan, Y. S., & Ngatini. (2022). Implementation of open-source ERP-based fleet management system on SMEs transportation service provider. *Jurnal RESTI (Rekayasa Sistem dan Teknologi Informasi)*, 6(5), 883–890.
 
-3. Ji, Z. vd. (2023). *Survey of Hallucination in Natural Language Generation.* ACM Computing Surveys, 55(12), 1–38.
+Ji, Z., Lee, N., Frieske, R., Yu, T., Su, D., Xu, Y. et al. (2023). Survey of hallucination in natural language generation. *ACM Computing Surveys*, 55(12), 1–38.
 
-4. Jiang, A. Q. vd. (2023). *Mistral 7B.* arXiv:2310.06825.
+Jiang, A. Q., Sablayrolles, A., Mensch, A., Bamford, C., Chaplot, D. S., de las Casas, D. et al. (2023). Mistral 7B. *arXiv*. https://arxiv.org/abs/2310.06825
 
-5. Johansson, B. & Sudzina, F. (2008). *ERP systems and open source: an initial review and some implications for SMEs.* Journal of Enterprise Information Management, 21(6), 649–658. DOI:10.1108/17410390810911230.
+Johansson, B., & Sudzina, F. (2008). ERP systems and open source: An initial review and some implications for SMEs. *Journal of Enterprise Information Management*, 21(6), 649–658. https://doi.org/10.1108/17410390810911230
 
-6. Limantara, N. & Jingga, F. (2017). *Open source ERP: ODOO implementation at micro small medium enterprises (A case study approach at CV. XYZ in module purchasing and production).* 2017 International Conference on Information Management and Technology (ICIMTech), 340–344. DOI:10.1109/ICIMTech.2017.8273562.
+Limantara, N., & Jingga, F. (2017). Open source ERP: ODOO implementation at micro small medium enterprises (A case study approach at CV. XYZ in module purchasing and production). *2017 International Conference on Information Management and Technology (ICIMTech)* içinde (s. 340–344). https://doi.org/10.1109/ICIMTech.2017.8273562
 
-7. Liu, B. vd. (2023). *LLM+P: Empowering Large Language Models with Optimal Planning Proficiency.* arXiv:2304.11477.
+Liu, B., Jiang, Y., Zhang, X., Liu, Q., Zhang, S., Biswas, J. et al. (2023). LLM+P: Empowering large language models with optimal planning proficiency. *arXiv*. https://arxiv.org/abs/2304.11477
 
-8. Manakul, P., Liusie, A. & Gales, M. J. F. (2023). *SelfCheckGPT: Zero-Resource Black-Box Hallucination Detection for Generative Large Language Models.* EMNLP 2023. arXiv:2303.08896.
+Manakul, P., Liusie, A., & Gales, M. J. F. (2023). SelfCheckGPT: Zero-resource black-box hallucination detection for generative large language models. *Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing (EMNLP)* içinde. https://arxiv.org/abs/2303.08896
 
-9. Pichidtienthum, S., Pugsee, P. & Cooharojananone, N. (2021). *Developing Module Generation for Odoo Using Concept of Low-Code Development Platform and Automation Systems.* 2021 IEEE 8th International Conference on Industrial Engineering and Applications (ICIEA), 529–533. DOI:10.1109/ICIEA52957.2021.9436754.
+Pichidtienthum, S., Pugsee, P., & Cooharojananone, N. (2021). Developing module generation for Odoo using concept of low-code development platform and automation systems. *2021 IEEE 8th International Conference on Industrial Engineering and Applications (ICIEA)* içinde (s. 529–533). https://doi.org/10.1109/ICIEA52957.2021.9436754
 
-10. Pourreza, M. & Rafiei, D. (2023). *DIN-SQL: Decomposed In-Context Learning of Text-to-SQL with Self-Correction.* NeurIPS 2023. arXiv:2304.11015.
+Pourreza, M., & Rafiei, D. (2023). DIN-SQL: Decomposed in-context learning of text-to-SQL with self-correction. *Advances in Neural Information Processing Systems (NeurIPS)* içinde. https://arxiv.org/abs/2304.11015
 
-11. Schweter, S. (2020). *BERTurk – BERT Models for Turkish.* Zenodo. DOI:10.5281/zenodo.3770924.
+Qin, Y., Liang, S., Ye, Y., Zhu, K., Yan, L., Lu, Y. et al. (2024). ToolLLM: Facilitating large language models to master 16000+ real-world APIs. *International Conference on Learning Representations (ICLR)* içinde. https://arxiv.org/abs/2307.16789
 
-12. Shinn, N. vd. (2023). *Reflexion: Language Agents with Verbal Reinforcement Learning.* NeurIPS 2023. arXiv:2303.11366.
+Schweter, S. (2020). *BERTurk – BERT models for Turkish.* Zenodo. https://doi.org/10.5281/zenodo.3770924
 
-13. Snider, B., da Silveira, G. J. C. & Balakrishnan, J. (2009). *ERP implementation at SMEs: analysis of five Canadian cases.* International Journal of Operations & Production Management, 29(1), 4–29. DOI:10.1108/01443570910925343.
+Shinn, N., Cassano, F., Berman, E., Gopinath, A., Narasimhan, K., & Yao, S. (2023). Reflexion: Language agents with verbal reinforcement learning. *Advances in Neural Information Processing Systems (NeurIPS)* içinde. https://arxiv.org/abs/2303.11366
 
-14. Tang, Q. vd. (2024). *ToolLLM: Facilitating Large Language Models to Master 16000+ Real-World APIs.* ICLR 2024. arXiv:2307.16789.
+Snider, B., da Silveira, G. J. C., & Balakrishnan, J. (2009). ERP implementation at SMEs: Analysis of five Canadian cases. *International Journal of Operations & Production Management*, 29(1), 4–29. https://doi.org/10.1108/01443570910925343
 
-15. Touvron, H. vd. (2023). *LLaMA: Open and Efficient Foundation Language Models.* arXiv:2302.13971.
+Touvron, H., Lavril, T., Izacard, G., Martinet, X., Lachaux, M.-A., Lacroix, T. et al. (2023). LLaMA: Open and efficient foundation language models. *arXiv*. https://arxiv.org/abs/2302.13971
 
-16. Wang, X. vd. (2022). *Self-Consistency Improves Chain of Thought Reasoning in Language Models.* arXiv:2203.11171.
+Wang, X., Wei, J., Schuurmans, D., Le, Q., Chi, E., Narang, S. et al. (2022). Self-consistency improves chain of thought reasoning in language models. *arXiv*. https://arxiv.org/abs/2203.11171
 
-17. Wu, J. Y. & Chen, L. T. (2020). *Odoo ERP with Business Intelligence Tool for a Small-Medium Enterprise: A Scenario Case Study.* Proceedings of the 2020 11th International Conference on E-Education, E-Business, E-Management, and E-Learning (IC4E), 49–53. DOI:10.1145/3377571.3377607.
+Wu, J. Y., & Chen, L. T. (2020). Odoo ERP with business intelligence tool for a small-medium enterprise: A scenario case study. *Proceedings of the 2020 11th International Conference on E-Education, E-Business, E-Management, and E-Learning (IC4E)* içinde (s. 49–53). https://doi.org/10.1145/3377571.3377607
 
-18. Wu, Q. vd. (2023). *AutoGen: Enabling Next-Gen LLM Applications via Multi-Agent Conversation.* arXiv:2308.08155.
+Wu, Q., Bansal, G., Zhang, J., Wu, Y., Li, B., Zhu, E. et al. (2023). AutoGen: Enabling next-gen LLM applications via multi-agent conversation. *arXiv*. https://arxiv.org/abs/2308.08155
 
-19. Xu, B. vd. (2023). *ReWOO: Decoupling Reasoning from Observations for Efficient Augmented Language Models.* arXiv:2305.18323.
+Xu, B., Peng, Z., Lei, B., Mukherjee, S., Liu, Y., & Xu, D. (2023). ReWOO: Decoupling reasoning from observations for efficient augmented language models. *arXiv*. https://arxiv.org/abs/2305.18323
 
-20. Yao, S. vd. (2022). *ReAct: Synergizing Reasoning and Acting in Language Models.* arXiv:2210.03629.
+Yao, S., Zhao, J., Yu, D., Du, N., Shafran, I., Narasimhan, K. et al. (2022). ReAct: Synergizing reasoning and acting in language models. *arXiv*. https://arxiv.org/abs/2210.03629
 
-21. Yulianto, N., Meyliana, Prabowo, H. & Hidayanto, A. N. (2020). *ERP System Selection for Small Medium Enterprises (SMEs): A Systematic Literature Review.* International Journal of Mechanical Engineering and Technology (IJMET), 11(12), 1–11.
+Yulianto, N., Meyliana, Prabowo, H., & Hidayanto, A. N. (2020). ERP system selection for small medium enterprises (SMEs): A systematic literature review. *International Journal of Mechanical Engineering and Technology (IJMET)*, 11(12), 1–11.
 
 ## Yazılım, Modeller ve Ticari Ürünler
 
-22. Defog. (2023). *SQLCoder: State-of-the-art LLM for SQL generation.* https://github.com/defog-ai/sqlcoder
+Defog. (2023). *SQLCoder: State-of-the-art LLM for SQL generation* [Yazılım]. https://github.com/defog-ai/sqlcoder
 
-23. Gerganov, G. (2023). *llama.cpp: LLM inference in C/C++.* https://github.com/ggerganov/llama.cpp
+Gerganov, G. (2023). *llama.cpp: LLM inference in C/C++* [Yazılım]. https://github.com/ggerganov/llama.cpp
 
-24. LangChain. (2023). *LangChain — SQLDatabaseChain.* https://www.langchain.com
+LangChain. (2023). *LangChain — SQLDatabaseChain* [Yazılım]. https://www.langchain.com
 
-25. Microsoft. (2023). *Microsoft Dynamics 365 Copilot.* https://www.microsoft.com/dynamics-365
+Microsoft. (2023). *Microsoft Dynamics 365 Copilot.* https://www.microsoft.com/dynamics-365
 
-26. Odoo S.A. (2025). *Odoo 19 Community Edition.* https://www.odoo.com
+Odoo S.A. (2025). *Odoo 19 Community Edition* [Yazılım]. https://www.odoo.com
 
-27. Ollama. (2023–2024). *Ollama: Get up and running with large language models locally.* https://ollama.com
+Ollama. (2023–2024). *Ollama: Get up and running with large language models locally* [Yazılım]. https://ollama.com
 
-28. Oracle. (2023). *Oracle Fusion Applications — AI Agents / Copilot.* https://www.oracle.com
+Oracle. (2023). *Oracle Fusion Applications — AI Agents / Copilot.* https://www.oracle.com
 
-29. Qwen Team, Alibaba. (2024). *Qwen2.5 Technical Report.* arXiv:2412.15115.
+Qwen Team. (2024). Qwen2.5 technical report. *arXiv*. https://arxiv.org/abs/2412.15115
 
-30. SAP. (2023). *SAP Joule — Generative AI Assistant.* https://www.sap.com
+SAP. (2023). *SAP Joule — Generative AI Assistant.* https://www.sap.com
 
-31. Vanna AI. (2023). *Vanna: Open-source RAG framework for SQL generation.* https://github.com/vanna-ai/vanna
+Vanna AI. (2023). *Vanna: Open-source RAG framework for SQL generation* [Yazılım]. https://github.com/vanna-ai/vanna
 
 ---
 
-> **Not (KSBÜ formatı):** Tez teslim aşamasında bu liste, üniversitenin
-> istediği atıf stiline (APA 7 veya IEEE) göre yeniden biçimlendirilmeli;
-> metin içi atıflar (§3'teki "Yazar (yıl)" biçimi) seçilen stille
-> tutarlı hale getirilmelidir. arXiv kaynakları için erişim tarihi
-> eklenmesi önerilir.
+> **Word'e taşırken biçim notları (KSBÜ):** Kaynakça yeni bir sayfadan başlamalı,
+> başlık "KAYNAKÇA" olmalı; **1,5 satır aralığı**, **asılı girinti (0,5 cm)**
+> uygulanmalı; dergi/kitap adları italik kalmalı. Markdown'daki `*...*` italikler
+> Word'de italik biçime karşılık gelir.
